@@ -25,10 +25,10 @@ export default function Home() {
               Collections
             </a>
             <a
-              href="/create"
+              href="/my-nfts"
               className="text-muted-foreground transition-colors hover:text-foreground"
             >
-              Create
+              My NFTs
             </a>
           </nav>
           <div className="flex items-center gap-3">

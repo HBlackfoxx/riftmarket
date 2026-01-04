@@ -13,15 +13,21 @@ type Services struct {
 	Listing    *ListingService
 	Auth       *AuthService
 	Offer      *OfferService
+	Alchemy    *AlchemyService
 }
 
 // NewServices creates all services
 func NewServices(repos *repository.Repositories, redis *database.Redis, cfg *config.Config) *Services {
+	alchemy := NewAlchemyService(cfg.AlchemyAPIKey, redis)
+	collection := NewCollectionService(repos.Collection, redis)
+	collection.SetAlchemyService(alchemy)
+
 	return &Services{
-		Collection: NewCollectionService(repos.Collection, redis),
+		Collection: collection,
 		Token:      NewTokenService(repos.Token, redis),
 		Listing:    NewListingService(repos.Listing, repos.Token, redis),
 		Auth:       NewAuthService(repos.User, redis, cfg),
 		Offer:      NewOfferService(repos.Offer, repos.Token, redis),
+		Alchemy:    alchemy,
 	}
 }

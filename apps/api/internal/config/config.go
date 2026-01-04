@@ -27,6 +27,9 @@ type Config struct {
 
 	// Blockchain
 	RPCs map[string]string
+
+	// External APIs
+	AlchemyAPIKey string
 }
 
 // RateLimitConfig holds rate limiting configuration
@@ -69,6 +72,9 @@ func Load() (*Config, error) {
 			"polygon":  getEnv("RPC_POLYGON", ""),
 			"sepolia":  getEnv("RPC_SEPOLIA", ""),
 		},
+
+		// External APIs
+		AlchemyAPIKey: getEnv("ALCHEMY_API_KEY", ""),
 	}
 
 	return cfg, nil

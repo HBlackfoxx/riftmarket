@@ -17,6 +17,7 @@ type Handlers struct {
 	Token      *TokenHandler
 	Collection *CollectionHandler
 	WebSocket  *WebSocketHandler
+	Wallet     *WalletHandler
 }
 
 // NewHandlers creates all handlers
@@ -30,5 +31,6 @@ func NewHandlers(services *service.Services, cfg *config.Config, redis *database
 		Token:      NewTokenHandler(services.Token),
 		Collection: NewCollectionHandler(services.Collection),
 		WebSocket:  NewWebSocketHandler(redis, logger),
+		Wallet:     NewWalletHandler(services.Alchemy),
 	}
 }

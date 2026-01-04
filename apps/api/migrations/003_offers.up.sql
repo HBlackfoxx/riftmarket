@@ -26,17 +26,18 @@ CREATE TABLE IF NOT EXISTS offers (
 );
 
 -- Indexes for common queries
-CREATE INDEX idx_offers_token ON offers(chain_id, collection_address, token_id);
-CREATE INDEX idx_offers_maker ON offers(maker_address);
-CREATE INDEX idx_offers_status ON offers(status) WHERE status = 'active';
-CREATE INDEX idx_offers_expiry ON offers(end_time) WHERE status = 'active';
-CREATE INDEX idx_offers_order_hash ON offers(order_hash);
+CREATE INDEX IF NOT EXISTS idx_offers_token ON offers(chain_id, collection_address, token_id);
+CREATE INDEX IF NOT EXISTS idx_offers_maker ON offers(maker_address);
+CREATE INDEX IF NOT EXISTS idx_offers_status ON offers(status) WHERE status = 'active';
+CREATE INDEX IF NOT EXISTS idx_offers_expiry ON offers(end_time) WHERE status = 'active';
+CREATE INDEX IF NOT EXISTS idx_offers_order_hash ON offers(order_hash);
 
 -- Composite index for active offers on a token sorted by price (highest first)
-CREATE INDEX idx_offers_active_by_price ON offers(chain_id, collection_address, token_id, price DESC)
+CREATE INDEX IF NOT EXISTS idx_offers_active_by_price ON offers(chain_id, collection_address, token_id, price DESC)
     WHERE status = 'active';
 
 -- Trigger to update updated_at on changes
+DROP TRIGGER IF EXISTS offers_updated_at ON offers;
 CREATE TRIGGER offers_updated_at
     BEFORE UPDATE ON offers
     FOR EACH ROW EXECUTE FUNCTION update_updated_at();
@@ -64,13 +65,4 @@ BEGIN
     END IF;
 END $$;
 
--- Add salt column to listings if not exists (for order uniqueness)
-DO $$
-BEGIN
-    IF NOT EXISTS (
-        SELECT 1 FROM information_schema.columns
-        WHERE table_name = 'listings' AND column_name = 'salt'
-    ) THEN
-        ALTER TABLE listings ADD COLUMN salt VARCHAR(78);
-    END IF;
-END $$;
+-- Note: salt column is added in migration 004_add_salt

@@ -341,6 +341,54 @@ export const collections = {
       `/collections/${chainId}/${address}/stats/refresh`,
       { method: "POST" }
     ),
+
+  import: (chainId: number, address: string) =>
+    apiFetch<Collection>("/collections/import", {
+      method: "POST",
+      body: JSON.stringify({ chainId, address }),
+    }),
+};
+
+// ============================================================================
+// Wallet API (Alchemy-powered NFT lookup)
+// ============================================================================
+
+export interface OwnedNFT {
+  chainId: number;
+  contractAddress: string;
+  tokenId: string;
+  tokenType: string;
+  name: string;
+  description: string;
+  imageUrl: string;
+  thumbnailUrl: string;
+  tokenUri: string;
+  balance: string;
+  collection: {
+    name: string;
+    symbol: string;
+    imageUrl: string;
+    bannerUrl: string;
+    floorPrice: number;
+    isVerified: boolean;
+  } | null;
+}
+
+export interface OwnedNFTsResponse {
+  nfts: OwnedNFT[];
+  totalCount: number;
+  pageKey: string | null;
+}
+
+export const wallet = {
+  getOwnedNFTs: (
+    address: string,
+    params?: { chainId?: number; pageKey?: string; pageSize?: number }
+  ) =>
+    apiFetch<OwnedNFTsResponse>(`/wallet/${address}/nfts`, { params }),
+
+  getNFTMetadata: (chainId: number, contractAddress: string, tokenId: string) =>
+    apiFetch<OwnedNFT>(`/wallet/nft/${chainId}/${contractAddress}/${tokenId}`),
 };
 
 // ============================================================================
@@ -353,6 +401,7 @@ export const api = {
   auth,
   tokens,
   collections,
+  wallet,
 };
 
 export { ApiError };

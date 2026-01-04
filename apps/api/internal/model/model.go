@@ -7,23 +7,26 @@ import (
 
 // Collection represents an NFT collection
 type Collection struct {
-	ID           string         `json:"id"`
-	ChainID      int            `json:"chainId"`
-	Address      string         `json:"address"`
-	Name         string         `json:"name"`
-	Symbol       sql.NullString `json:"symbol"`
-	Description  sql.NullString `json:"description"`
-	ImageURL     sql.NullString `json:"imageUrl"`
-	BannerURL    sql.NullString `json:"bannerUrl"`
-	ExternalURL  sql.NullString `json:"externalUrl"`
-	OwnerAddress sql.NullString `json:"ownerAddress"`
-	IsVerified   bool           `json:"isVerified"`
-	FloorPrice   sql.NullString `json:"floorPrice"`
-	TotalVolume  sql.NullString `json:"totalVolume"`
-	OwnerCount   sql.NullInt64  `json:"ownerCount"`
-	TokenCount   sql.NullInt64  `json:"tokenCount"`
-	CreatedAt    time.Time      `json:"createdAt"`
-	UpdatedAt    time.Time      `json:"updatedAt"`
+	ID                 string         `json:"id"`
+	ChainID            int            `json:"chainId"`
+	Address            string         `json:"address"`
+	Name               string         `json:"name"`
+	Symbol             sql.NullString `json:"symbol"`
+	Description        sql.NullString `json:"description"`
+	ImageURL           sql.NullString `json:"imageUrl"`
+	BannerURL          sql.NullString `json:"bannerUrl"`
+	ExternalURL        sql.NullString `json:"externalUrl"`
+	OwnerAddress       sql.NullString `json:"ownerAddress"`
+	IsVerified         bool           `json:"isVerified"`         // Computed: verificationStatus == "verified"
+	VerificationStatus string         `json:"verificationStatus"` // unverified, pending, verified, blocked
+	VerifiedAt         sql.NullTime   `json:"verifiedAt"`
+	VerifiedBy         sql.NullString `json:"verifiedBy"`
+	FloorPrice         sql.NullString `json:"floorPrice"`
+	TotalVolume        sql.NullString `json:"totalVolume"`
+	OwnerCount         sql.NullInt64  `json:"ownerCount"`
+	TokenCount         sql.NullInt64  `json:"tokenCount"`
+	CreatedAt          time.Time      `json:"createdAt"`
+	UpdatedAt          time.Time      `json:"updatedAt"`
 }
 
 // Token represents an NFT token

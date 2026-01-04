@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"time"
 
@@ -12,13 +13,19 @@ import (
 
 // CollectionService handles collection business logic
 type CollectionService struct {
-	repo  *repository.CollectionRepository
-	redis *database.Redis
+	repo    *repository.CollectionRepository
+	redis   *database.Redis
+	alchemy *AlchemyService
 }
 
 // NewCollectionService creates a new collection service
 func NewCollectionService(repo *repository.CollectionRepository, redis *database.Redis) *CollectionService {
 	return &CollectionService{repo: repo, redis: redis}
+}
+
+// SetAlchemyService sets the Alchemy service for collection imports
+func (s *CollectionService) SetAlchemyService(alchemy *AlchemyService) {
+	s.alchemy = alchemy
 }
 
 // GetByAddress retrieves a collection by address
@@ -83,4 +90,80 @@ func (s *CollectionService) IncrementVolume(ctx context.Context, chainID int, ad
 
 func (s *CollectionService) cacheKey(chainID int, address string) string {
 	return "collection:" + string(rune(chainID)) + ":" + address
+}
+
+// Import imports a collection from Alchemy API and stores it in the database
+func (s *CollectionService) Import(ctx context.Context, chainID int, address string) (*model.Collection, error) {
+	// Check if collection already exists
+	existing, err := s.repo.GetByAddress(ctx, chainID, address)
+	if err == nil && existing != nil {
+		return existing, nil
+	}
+
+	// Alchemy not configured
+	if s.alchemy == nil || !s.alchemy.IsConfigured() {
+		// Create a minimal collection entry
+		collection := &model.Collection{
+			ChainID:            chainID,
+			Address:            address,
+			Name:               "Unknown Collection",
+			VerificationStatus: "unverified",
+		}
+		if err := s.repo.Create(ctx, collection); err != nil {
+			return nil, err
+		}
+		return collection, nil
+	}
+
+	// Fetch contract metadata from Alchemy
+	contractMeta, err := s.alchemy.GetContractMetadata(ctx, chainID, address)
+	if err != nil {
+		// If Alchemy fails, create minimal collection
+		collection := &model.Collection{
+			ChainID:            chainID,
+			Address:            address,
+			Name:               "Unknown Collection",
+			VerificationStatus: "unverified",
+		}
+		if createErr := s.repo.Create(ctx, collection); createErr != nil {
+			return nil, createErr
+		}
+		return collection, nil
+	}
+
+	// Create collection from Alchemy data
+	collection := &model.Collection{
+		ChainID:            chainID,
+		Address:            address,
+		Name:               contractMeta.Name,
+		Symbol:             sql.NullString{String: contractMeta.Symbol, Valid: contractMeta.Symbol != ""},
+		VerificationStatus: "unverified",
+	}
+
+	// Add OpenSea metadata if available
+	if contractMeta.OpenSeaMetadata != nil {
+		osm := contractMeta.OpenSeaMetadata
+		if osm.Description != "" {
+			collection.Description = sql.NullString{String: osm.Description, Valid: true}
+		}
+		if osm.ImageURL != "" {
+			collection.ImageURL = sql.NullString{String: osm.ImageURL, Valid: true}
+		}
+		if osm.BannerImageURL != "" {
+			collection.BannerURL = sql.NullString{String: osm.BannerImageURL, Valid: true}
+		}
+		if osm.ExternalURL != "" {
+			collection.ExternalURL = sql.NullString{String: osm.ExternalURL, Valid: true}
+		}
+		// Mark as verified if OpenSea has it verified
+		if osm.SafelistStatus == "verified" {
+			collection.VerificationStatus = "verified"
+		}
+	}
+
+	if err := s.repo.Create(ctx, collection); err != nil {
+		return nil, err
+	}
+
+	return collection, nil
 }

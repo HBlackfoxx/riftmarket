@@ -8,21 +8,70 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useChainId } from "wagmi";
 import { ConnectButton } from "@rainbow-me/rainbowkit";
-import { useCollections } from "@/hooks/use-collection";
+import { useCollections, useImportCollection } from "@/hooks/use-collection";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { formatPriceWithSymbol, truncateAddress } from "@/lib/format";
 
+// Chain options for import
+const CHAIN_OPTIONS = [
+  { id: 1, name: "Ethereum" },
+  { id: 8453, name: "Base" },
+  { id: 42161, name: "Arbitrum" },
+  { id: 10, name: "Optimism" },
+  { id: 137, name: "Polygon" },
+  { id: 11155111, name: "Sepolia" },
+];
+
 export default function CollectionsPage() {
+  const router = useRouter();
   const chainId = useChainId();
   const [page, setPage] = useState(0);
   const limit = 20;
+
+  // Import state
+  const [showImportModal, setShowImportModal] = useState(false);
+  const [importAddress, setImportAddress] = useState("");
+  const [importChainId, setImportChainId] = useState(chainId || 1);
+  const [importError, setImportError] = useState("");
 
   const { data, isLoading, error } = useCollections({
     limit,
     offset: page * limit,
   });
+
+  const importMutation = useImportCollection();
+
+  const handleImport = async () => {
+    if (!importAddress) {
+      setImportError("Please enter a contract address");
+      return;
+    }
+
+    // Basic address validation
+    if (!/^0x[a-fA-F0-9]{40}$/.test(importAddress)) {
+      setImportError("Invalid Ethereum address format");
+      return;
+    }
+
+    setImportError("");
+
+    try {
+      const collection = await importMutation.mutateAsync({
+        chainId: importChainId,
+        address: importAddress.toLowerCase(),
+      });
+
+      // Close modal and navigate to the collection
+      setShowImportModal(false);
+      setImportAddress("");
+      router.push(`/collection/${collection.address}`);
+    } catch (err) {
+      setImportError(err instanceof Error ? err.message : "Failed to import collection");
+    }
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -48,6 +97,12 @@ export default function CollectionsPage() {
             >
               Collections
             </Link>
+            <Link
+              href="/my-nfts"
+              className="text-muted-foreground transition-colors hover:text-foreground"
+            >
+              My NFTs
+            </Link>
           </nav>
           <div className="flex items-center gap-3">
             <ThemeToggle />
@@ -59,10 +114,33 @@ export default function CollectionsPage() {
       {/* Page Header */}
       <div className="border-b border-border bg-muted/30">
         <div className="mx-auto max-w-7xl px-4 py-8">
-          <h1 className="text-3xl font-bold text-foreground">Collections</h1>
-          <p className="mt-2 text-muted-foreground">
-            Browse and explore NFT collections
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h1 className="text-3xl font-bold text-foreground">Collections</h1>
+              <p className="mt-2 text-muted-foreground">
+                Browse and explore NFT collections
+              </p>
+            </div>
+            <button
+              onClick={() => setShowImportModal(true)}
+              className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            >
+              <svg
+                className="h-5 w-5"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M12 4v16m8-8H4"
+                />
+              </svg>
+              Import Collection
+            </button>
+          </div>
         </div>
       </div>
 
@@ -167,7 +245,7 @@ export default function CollectionsPage() {
             </div>
 
             {/* Pagination */}
-            {data && data.collections.length >= limit && (
+            {data && data.collections && data.collections.length >= limit && (
               <div className="mt-8 flex justify-center gap-2">
                 <button
                   onClick={() => setPage((p) => Math.max(0, p - 1))}
@@ -178,7 +256,7 @@ export default function CollectionsPage() {
                 </button>
                 <button
                   onClick={() => setPage((p) => p + 1)}
-                  disabled={data.collections.length < limit}
+                  disabled={!data.collections || data.collections.length < limit}
                   className="rounded-lg border border-border bg-secondary px-4 py-2 text-sm font-medium text-secondary-foreground transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Next
@@ -188,6 +266,115 @@ export default function CollectionsPage() {
           </>
         )}
       </div>
+
+      {/* Import Modal */}
+      {showImportModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
+          <div className="mx-4 w-full max-w-md rounded-xl border border-border bg-card p-6 shadow-xl">
+            {/* Header */}
+            <div className="mb-6 flex items-center justify-between">
+              <h2 className="text-xl font-bold text-card-foreground">Import Collection</h2>
+              <button
+                onClick={() => {
+                  setShowImportModal(false);
+                  setImportAddress("");
+                  setImportError("");
+                }}
+                className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M6 18L18 6M6 6l12 12"
+                  />
+                </svg>
+              </button>
+            </div>
+
+            {/* Form */}
+            <div className="space-y-4">
+              {/* Chain Select */}
+              <div>
+                <label className="mb-2 block text-sm font-medium text-foreground">
+                  Chain
+                </label>
+                <select
+                  value={importChainId}
+                  onChange={(e) => setImportChainId(Number(e.target.value))}
+                  className="w-full rounded-lg border border-border bg-secondary px-4 py-3 text-foreground transition-colors focus:border-primary focus:outline-none"
+                >
+                  {CHAIN_OPTIONS.map((chain) => (
+                    <option key={chain.id} value={chain.id}>
+                      {chain.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Address Input */}
+              <div>
+                <label className="mb-2 block text-sm font-medium text-foreground">
+                  Contract Address
+                </label>
+                <input
+                  type="text"
+                  value={importAddress}
+                  onChange={(e) => setImportAddress(e.target.value)}
+                  placeholder="0x..."
+                  className="w-full rounded-lg border border-border bg-secondary px-4 py-3 font-mono text-sm text-foreground placeholder:text-muted-foreground transition-colors focus:border-primary focus:outline-none"
+                />
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Enter the contract address of any NFT collection to add it to the marketplace.
+                </p>
+              </div>
+
+              {/* Error Message */}
+              {importError && (
+                <div className="rounded-lg border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+                  {importError}
+                </div>
+              )}
+
+              {/* Warning */}
+              <div className="rounded-lg border border-yellow-500/30 bg-yellow-500/10 px-4 py-3">
+                <p className="text-xs text-yellow-800 dark:text-yellow-200">
+                  Imported collections will be marked as &quot;unverified&quot; until reviewed. Always verify the contract address before trading.
+                </p>
+              </div>
+            </div>
+
+            {/* Actions */}
+            <div className="mt-6 flex gap-3">
+              <button
+                onClick={() => {
+                  setShowImportModal(false);
+                  setImportAddress("");
+                  setImportError("");
+                }}
+                className="flex-1 rounded-lg border border-border bg-secondary py-3 font-medium text-secondary-foreground transition-colors hover:bg-accent"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleImport}
+                disabled={importMutation.isPending}
+                className="flex-1 rounded-lg bg-primary py-3 font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {importMutation.isPending ? (
+                  <span className="flex items-center justify-center gap-2">
+                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent" />
+                    Importing...
+                  </span>
+                ) : (
+                  "Import Collection"
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

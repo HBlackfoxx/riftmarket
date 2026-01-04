@@ -22,6 +22,8 @@ func (r *CollectionRepository) GetByAddress(ctx context.Context, chainID int, ad
 	query := `
 		SELECT id, chain_id, address, name, symbol, description, image_url,
 		       banner_url, external_url, owner_address, is_verified,
+		       COALESCE(verification_status, 'unverified') as verification_status,
+		       verified_at, verified_by,
 		       floor_price, total_volume, owner_count, token_count,
 		       created_at, updated_at
 		FROM collections
@@ -32,12 +34,16 @@ func (r *CollectionRepository) GetByAddress(ctx context.Context, chainID int, ad
 	err := r.db.Pool().QueryRow(ctx, query, chainID, address).Scan(
 		&c.ID, &c.ChainID, &c.Address, &c.Name, &c.Symbol, &c.Description,
 		&c.ImageURL, &c.BannerURL, &c.ExternalURL, &c.OwnerAddress, &c.IsVerified,
+		&c.VerificationStatus, &c.VerifiedAt, &c.VerifiedBy,
 		&c.FloorPrice, &c.TotalVolume, &c.OwnerCount, &c.TokenCount,
 		&c.CreatedAt, &c.UpdatedAt,
 	)
 	if err != nil {
 		return nil, err
 	}
+
+	// Compute IsVerified from verification_status
+	c.IsVerified = c.VerificationStatus == "verified"
 
 	return &c, nil
 }
@@ -47,6 +53,8 @@ func (r *CollectionRepository) List(ctx context.Context, limit, offset int) ([]*
 	query := `
 		SELECT id, chain_id, address, name, symbol, description, image_url,
 		       banner_url, external_url, owner_address, is_verified,
+		       COALESCE(verification_status, 'unverified') as verification_status,
+		       verified_at, verified_by,
 		       floor_price, total_volume, owner_count, token_count,
 		       created_at, updated_at
 		FROM collections
@@ -66,12 +74,15 @@ func (r *CollectionRepository) List(ctx context.Context, limit, offset int) ([]*
 		err := rows.Scan(
 			&c.ID, &c.ChainID, &c.Address, &c.Name, &c.Symbol, &c.Description,
 			&c.ImageURL, &c.BannerURL, &c.ExternalURL, &c.OwnerAddress, &c.IsVerified,
+			&c.VerificationStatus, &c.VerifiedAt, &c.VerifiedBy,
 			&c.FloorPrice, &c.TotalVolume, &c.OwnerCount, &c.TokenCount,
 			&c.CreatedAt, &c.UpdatedAt,
 		)
 		if err != nil {
 			return nil, err
 		}
+		// Compute IsVerified from verification_status
+		c.IsVerified = c.VerificationStatus == "verified"
 		collections = append(collections, &c)
 	}
 
@@ -175,4 +186,60 @@ type CollectionStats struct {
 	OwnerCount     int    `json:"ownerCount"`
 	TokenCount     int    `json:"tokenCount"`
 	ActiveListings int    `json:"activeListings"`
+}
+
+// UpdateVerificationStatus updates a collection's verification status
+func (r *CollectionRepository) UpdateVerificationStatus(ctx context.Context, chainID int, address string, status string, verifiedBy string) error {
+	query := `
+		UPDATE collections
+		SET verification_status = $3,
+		    verified_at = CASE WHEN $3 = 'verified' THEN NOW() ELSE verified_at END,
+		    verified_by = CASE WHEN $3 = 'verified' THEN $4 ELSE verified_by END,
+		    updated_at = NOW()
+		WHERE chain_id = $1 AND address = $2
+	`
+
+	_, err := r.db.Pool().Exec(ctx, query, chainID, address, status, verifiedBy)
+	return err
+}
+
+// ListByVerificationStatus retrieves collections filtered by verification status
+func (r *CollectionRepository) ListByVerificationStatus(ctx context.Context, status string, limit, offset int) ([]*model.Collection, error) {
+	query := `
+		SELECT id, chain_id, address, name, symbol, description, image_url,
+		       banner_url, external_url, owner_address, is_verified,
+		       COALESCE(verification_status, 'unverified') as verification_status,
+		       verified_at, verified_by,
+		       floor_price, total_volume, owner_count, token_count,
+		       created_at, updated_at
+		FROM collections
+		WHERE verification_status = $1
+		ORDER BY total_volume DESC NULLS LAST, created_at DESC
+		LIMIT $2 OFFSET $3
+	`
+
+	rows, err := r.db.Pool().Query(ctx, query, status, limit, offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var collections []*model.Collection
+	for rows.Next() {
+		var c model.Collection
+		err := rows.Scan(
+			&c.ID, &c.ChainID, &c.Address, &c.Name, &c.Symbol, &c.Description,
+			&c.ImageURL, &c.BannerURL, &c.ExternalURL, &c.OwnerAddress, &c.IsVerified,
+			&c.VerificationStatus, &c.VerifiedAt, &c.VerifiedBy,
+			&c.FloorPrice, &c.TotalVolume, &c.OwnerCount, &c.TokenCount,
+			&c.CreatedAt, &c.UpdatedAt,
+		)
+		if err != nil {
+			return nil, err
+		}
+		c.IsVerified = c.VerificationStatus == "verified"
+		collections = append(collections, &c)
+	}
+
+	return collections, nil
 }

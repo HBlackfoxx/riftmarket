@@ -63,7 +63,7 @@ func main() {
 		ReadTimeout:   30 * time.Second,
 		WriteTimeout:  30 * time.Second,
 		IdleTimeout:   120 * time.Second,
-		StrictRouting: true,
+		StrictRouting: false,
 		CaseSensitive: true,
 	})
 
@@ -119,12 +119,18 @@ func main() {
 	tokens.Get("/collection/:chainId/:collection", handlers.Token.ListByCollection)
 	tokens.Get("/owner/:address", handlers.Token.ListByOwner)
 
+	// Wallet routes (Alchemy-powered NFT lookup)
+	wallet := v1.Group("/wallet")
+	wallet.Get("/:address/nfts", handlers.Wallet.GetOwnedNFTs)
+	wallet.Get("/nft/:chainId/:contract/:tokenId", handlers.Wallet.GetNFTMetadata)
+
 	// Collections routes
 	colls := v1.Group("/collections")
 	colls.Get("/", handlers.Collection.List)
 	colls.Get("/:chainId/:address", handlers.Collection.GetByAddress)
 	colls.Get("/:chainId/:address/stats", handlers.Collection.GetStats)
 	colls.Post("/:chainId/:address/stats/refresh", handlers.Collection.RefreshStats)
+	colls.Post("/import", handlers.Collection.Import)
 
 	// GraphQL routes
 	app.Post("/graphql", handlers.GraphQL.Handler)

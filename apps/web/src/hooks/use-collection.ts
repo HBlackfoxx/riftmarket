@@ -97,3 +97,26 @@ export function useInvalidateCollections() {
     },
   };
 }
+
+/**
+ * Import a collection by contract address
+ */
+export function useImportCollection() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ chainId, address }: { chainId: number; address: string }) =>
+      api.collections.import(chainId, address),
+    onSuccess: (collection) => {
+      // Invalidate collection list
+      queryClient.invalidateQueries({
+        queryKey: collectionKeys.list(),
+      });
+      // Add the new collection to cache
+      queryClient.setQueryData(
+        collectionKeys.byAddress(collection.chainId, collection.address),
+        collection
+      );
+    },
+  });
+}

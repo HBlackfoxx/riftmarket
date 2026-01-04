@@ -4,6 +4,7 @@ import (
 	"strconv"
 
 	"github.com/gofiber/fiber/v3"
+	"github.com/riftmarket/api/internal/model"
 	"github.com/riftmarket/api/internal/service"
 )
 
@@ -59,6 +60,11 @@ func (h *CollectionHandler) List(c fiber.Ctx) error {
 			"error":   "fetch_failed",
 			"message": "Failed to fetch collections",
 		})
+	}
+
+	// Ensure we return empty array, not null
+	if collections == nil {
+		collections = []*model.Collection{}
 	}
 
 	return c.JSON(fiber.Map{
@@ -117,4 +123,42 @@ func (h *CollectionHandler) RefreshStats(c fiber.Ctx) error {
 		"success": true,
 		"message": "Stats updated successfully",
 	})
+}
+
+// ImportRequest represents the request body for importing a collection
+type ImportRequest struct {
+	ChainID int    `json:"chainId"`
+	Address string `json:"address"`
+}
+
+// Import imports a collection from an external source (Alchemy)
+func (h *CollectionHandler) Import(c fiber.Ctx) error {
+	var req ImportRequest
+	if err := c.Bind().JSON(&req); err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error":   "invalid_request",
+			"message": "Invalid request body",
+		})
+	}
+
+	if req.Address == "" {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error":   "missing_address",
+			"message": "Collection address is required",
+		})
+	}
+
+	if req.ChainID == 0 {
+		req.ChainID = 1 // Default to Ethereum mainnet
+	}
+
+	collection, err := h.collectionService.Import(c.Context(), req.ChainID, req.Address)
+	if err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"error":   "import_failed",
+			"message": "Failed to import collection: " + err.Error(),
+		})
+	}
+
+	return c.Status(fiber.StatusCreated).JSON(collection)
 }
