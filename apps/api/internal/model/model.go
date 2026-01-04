@@ -118,3 +118,35 @@ type Activity struct {
 	Timestamp         time.Time      `json:"timestamp"`
 	CreatedAt         time.Time      `json:"createdAt"`
 }
+
+// BridgeTransfer represents a cross-chain NFT transfer
+type BridgeTransfer struct {
+	ID                string         `json:"id"`
+	SourceChainID     int            `json:"sourceChainId"`
+	DestChainID       int            `json:"destChainId"`
+	CollectionAddress string         `json:"collectionAddress"`
+	TokenID           string         `json:"tokenId"`
+	SenderAddress     string         `json:"senderAddress"`
+	ReceiverAddress   string         `json:"receiverAddress"`
+	LZGUID            sql.NullString `json:"lzGuid"`
+	SourceTxHash      sql.NullString `json:"sourceTxHash"`
+	DestTxHash        sql.NullString `json:"destTxHash"`
+	Status            string         `json:"status"` // pending, sent, delivered, completed, failed
+	NativeFee         sql.NullString `json:"nativeFee"`
+	ErrorMessage      sql.NullString `json:"errorMessage"`
+	CreatedAt         time.Time      `json:"createdAt"`
+	UpdatedAt         time.Time      `json:"updatedAt"`
+	CompletedAt       sql.NullTime   `json:"completedAt"`
+}
+
+// BridgeCollectionMapping maps original collections to wrapped collections
+type BridgeCollectionMapping struct {
+	ID                 string    `json:"id"`
+	OriginalChainID    int       `json:"originalChainId"`
+	OriginalCollection string    `json:"originalCollection"`
+	WrappedChainID     int       `json:"wrappedChainId"`
+	WrappedCollection  string    `json:"wrappedCollection"`
+	IsActive           bool      `json:"isActive"`
+	CreatedAt          time.Time `json:"createdAt"`
+	UpdatedAt          time.Time `json:"updatedAt"`
+}

@@ -59,8 +59,8 @@ export const featureFlags: FeatureFlags = {
   },
 
   // Cross-chain - Phase 3
-  crossChain: false,
-  bridging: false,
+  crossChain: true,
+  bridging: true,
 
   // Discovery - Phase 2
   search: true,

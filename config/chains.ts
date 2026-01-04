@@ -25,6 +25,8 @@ export interface ChainConfig {
     orderValidator: `0x${string}` | null;
     royaltyEngine: `0x${string}` | null;
     seaport: `0x${string}`;
+    bridge: `0x${string}` | null;
+    bridgeRegistry: `0x${string}` | null;
   };
   rpcEnvKey: string;
   blockExplorer: string;
@@ -33,10 +35,19 @@ export interface ChainConfig {
     symbol: string;
     decimals: number;
   };
+  // LayerZero v2 configuration
+  layerZero: {
+    endpointId: number;
+    endpoint: `0x${string}` | null;
+  };
 }
 
 // Seaport 1.6 addresses (same on all chains)
 const SEAPORT_ADDRESS = "0x0000000000000068F116a894984e2DB1123eB395" as const;
+
+// LayerZero v2 endpoint addresses
+const LZ_ENDPOINT_V2 = "0x1a44076050125825900e736c501f859c50fE728c" as const;
+const LZ_ENDPOINT_V2_TESTNET = "0x6EDCE65403992e310A62460808c4b910D972f10f" as const;
 
 export const chainConfigs: Record<number, ChainConfig> = {
   // Mainnet chains
@@ -45,14 +56,20 @@ export const chainConfigs: Record<number, ChainConfig> = {
     enabled: true,
     isTestnet: false,
     contracts: {
-      marketplace: null, // Deployed in Phase 1
+      marketplace: null,
       orderValidator: null,
       royaltyEngine: null,
       seaport: SEAPORT_ADDRESS,
+      bridge: null,
+      bridgeRegistry: null,
     },
     rpcEnvKey: "RPC_ETHEREUM",
     blockExplorer: "https://etherscan.io",
     nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
+    layerZero: {
+      endpointId: 30101,
+      endpoint: LZ_ENDPOINT_V2,
+    },
   },
   [base.id]: {
     chain: base,
@@ -63,10 +80,16 @@ export const chainConfigs: Record<number, ChainConfig> = {
       orderValidator: null,
       royaltyEngine: null,
       seaport: SEAPORT_ADDRESS,
+      bridge: null,
+      bridgeRegistry: null,
     },
     rpcEnvKey: "RPC_BASE",
     blockExplorer: "https://basescan.org",
     nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
+    layerZero: {
+      endpointId: 30184,
+      endpoint: LZ_ENDPOINT_V2,
+    },
   },
   [arbitrum.id]: {
     chain: arbitrum,
@@ -77,10 +100,16 @@ export const chainConfigs: Record<number, ChainConfig> = {
       orderValidator: null,
       royaltyEngine: null,
       seaport: SEAPORT_ADDRESS,
+      bridge: null,
+      bridgeRegistry: null,
     },
     rpcEnvKey: "RPC_ARBITRUM",
     blockExplorer: "https://arbiscan.io",
     nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
+    layerZero: {
+      endpointId: 30110,
+      endpoint: LZ_ENDPOINT_V2,
+    },
   },
   [optimism.id]: {
     chain: optimism,
@@ -91,10 +120,16 @@ export const chainConfigs: Record<number, ChainConfig> = {
       orderValidator: null,
       royaltyEngine: null,
       seaport: SEAPORT_ADDRESS,
+      bridge: null,
+      bridgeRegistry: null,
     },
     rpcEnvKey: "RPC_OPTIMISM",
     blockExplorer: "https://optimistic.etherscan.io",
     nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
+    layerZero: {
+      endpointId: 30111,
+      endpoint: LZ_ENDPOINT_V2,
+    },
   },
   [polygon.id]: {
     chain: polygon,
@@ -105,10 +140,16 @@ export const chainConfigs: Record<number, ChainConfig> = {
       orderValidator: null,
       royaltyEngine: null,
       seaport: SEAPORT_ADDRESS,
+      bridge: null,
+      bridgeRegistry: null,
     },
     rpcEnvKey: "RPC_POLYGON",
     blockExplorer: "https://polygonscan.com",
     nativeCurrency: { name: "MATIC", symbol: "MATIC", decimals: 18 },
+    layerZero: {
+      endpointId: 30109,
+      endpoint: LZ_ENDPOINT_V2,
+    },
   },
 
   // Testnet chains
@@ -117,14 +158,20 @@ export const chainConfigs: Record<number, ChainConfig> = {
     enabled: true,
     isTestnet: true,
     contracts: {
-      marketplace: null, // Will be populated after deployment
+      marketplace: null,
       orderValidator: null,
       royaltyEngine: null,
       seaport: SEAPORT_ADDRESS,
+      bridge: null,
+      bridgeRegistry: null,
     },
     rpcEnvKey: "RPC_SEPOLIA",
     blockExplorer: "https://sepolia.etherscan.io",
     nativeCurrency: { name: "Sepolia Ether", symbol: "ETH", decimals: 18 },
+    layerZero: {
+      endpointId: 40161,
+      endpoint: LZ_ENDPOINT_V2_TESTNET,
+    },
   },
   [baseSepolia.id]: {
     chain: baseSepolia,
@@ -135,10 +182,16 @@ export const chainConfigs: Record<number, ChainConfig> = {
       orderValidator: null,
       royaltyEngine: null,
       seaport: SEAPORT_ADDRESS,
+      bridge: null,
+      bridgeRegistry: null,
     },
     rpcEnvKey: "RPC_BASE_SEPOLIA",
     blockExplorer: "https://sepolia.basescan.org",
     nativeCurrency: { name: "Sepolia Ether", symbol: "ETH", decimals: 18 },
+    layerZero: {
+      endpointId: 40245,
+      endpoint: LZ_ENDPOINT_V2_TESTNET,
+    },
   },
 };
 
