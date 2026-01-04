@@ -1,0 +1,246 @@
+# =============================================================================
+# NFT Marketplace .gitignore
+# =============================================================================
+
+# =============================================================================
+# Dependencies
+# =============================================================================
+
+# Node.js
+node_modules/
+.pnpm-store/
+
+# Go
+vendor/
+
+# Foundry
+packages/contracts/lib/
+packages/contracts/cache/
+packages/contracts/out/
+
+# =============================================================================
+# Build Outputs
+# =============================================================================
+
+# Next.js
+apps/web/.next/
+apps/web/out/
+
+# Go
+apps/api/bin/
+apps/api/tmp/
+
+# Docusaurus
+docs/.docusaurus/
+docs/build/
+
+# TypeScript
+*.tsbuildinfo
+
+# =============================================================================
+# Environment & Secrets
+# =============================================================================
+
+.env
+.env.*
+!.env.example
+
+# Private keys (NEVER commit these)
+*.pem
+*.key
+privatekey.txt
+mnemonic.txt
+secrets.json
+
+# =============================================================================
+# IDE & Editor
+# =============================================================================
+
+# VS Code
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+
+# JetBrains
+.idea/
+
+# Vim
+*.swp
+*.swo
+*~
+
+# =============================================================================
+# OS Files
+# =============================================================================
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Linux
+*~
+
+# =============================================================================
+# Testing & Coverage
+# =============================================================================
+
+# Coverage reports
+coverage/
+*.lcov
+.nyc_output/
+
+# Foundry coverage
+lcov.info
+
+# Go coverage
+*.out
+coverage.txt
+
+# =============================================================================
+# Logs & Debug
+# =============================================================================
+
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# =============================================================================
+# Database & Cache
+# =============================================================================
+
+# PostgreSQL data (local Docker)
+.postgres-data/
+pgdata/
+
+# Redis data
+.redis-data/
+dump.rdb
+
+# SQLite (if used for testing)
+*.sqlite
+*.sqlite3
+*.db
+
+# =============================================================================
+# Temporary Files
+# =============================================================================
+
+tmp/
+temp/
+.tmp/
+.temp/
+.cache/
+
+# =============================================================================
+# Foundry / Blockchain
+# =============================================================================
+
+# Broadcast files (deployment records)
+packages/contracts/broadcast/
+
+# Forge cache
+packages/contracts/forge-cache/
+
+# Gas snapshots (optional - uncomment if you want to track)
+# !packages/contracts/.gas-snapshot
+
+# =============================================================================
+# Indexer
+# =============================================================================
+
+# Ponder
+apps/indexer/.ponder/
+apps/indexer/generated/
+
+# =============================================================================
+# Generated Files
+# =============================================================================
+
+# GraphQL generated
+apps/api/graph/generated/
+apps/web/generated/
+
+# sqlc generated (optional - some teams commit these)
+# apps/api/sqlc/generated/
+
+# ABI generated
+packages/contracts/abi/
+
+# TypeChain (if used)
+typechain-types/
+
+# =============================================================================
+# MCP (Model Context Protocol)
+# =============================================================================
+
+# MCP config contains API keys and connection strings - NEVER commit
+.mcp.json
+
+# Keep example for reference
+!.mcp.json.example
+
+# =============================================================================
+# Skills (Claude-generated)
+# =============================================================================
+
+# Custom skills created by Claude (regenerate as needed)
+skills/
+
+# Packaged skills
+*.skill
+
+# =============================================================================
+# Documentation Build
+# =============================================================================
+
+# Docusaurus build output
+docs/build/
+docs/.docusaurus/
+
+# =============================================================================
+# Miscellaneous
+# =============================================================================
+
+# Archives
+*.zip
+*.tar.gz
+*.rar
+
+# Backup files
+*.bak
+*.backup
+
+# Local scripts (personal dev scripts)
+scripts/local/
+.local/
+
+# Benchmark results
+.benchmark/
+
+# =============================================================================
+# Internal Documentation (not for public repo)
+# =============================================================================
+
+CLAUDE.md
+project-docs/
+
+# =============================================================================
+# Optional: Uncomment if needed
+# =============================================================================
+
+# Commit lock files (recommended to keep)
+# pnpm-lock.yaml
+# go.sum
+
+# Commit Foundry lib (recommended to use remappings instead)
+# packages/contracts/lib/

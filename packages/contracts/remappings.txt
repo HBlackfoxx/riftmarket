@@ -1,0 +1,5 @@
+@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/
+@openzeppelin/contracts-upgradeable/=lib/openzeppelin-contracts-upgradeable/contracts/
+seaport-types/=lib/seaport/contracts/
+seaport-core/=lib/seaport-core/src/
+forge-std/=lib/forge-std/src/

@@ -1,0 +1,68 @@
+version: "3.8"
+
+services:
+  # ==========================================================================
+  # PostgreSQL with TimescaleDB
+  # ==========================================================================
+  postgres:
+    image: timescale/timescaledb:latest-pg16
+    container_name: riftmarket-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: riftmarket
+      POSTGRES_PASSWORD: riftmarket
+      POSTGRES_DB: riftmarket
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./scripts/init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U riftmarket -d riftmarket"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ==========================================================================
+  # Redis
+  # ==========================================================================
+  redis:
+    image: redis:7-alpine
+    container_name: riftmarket-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ==========================================================================
+  # Meilisearch (optional, for full-text search)
+  # ==========================================================================
+  meilisearch:
+    image: getmeili/meilisearch:v1.6
+    container_name: riftmarket-meilisearch
+    restart: unless-stopped
+    environment:
+      MEILI_ENV: development
+      MEILI_NO_ANALYTICS: true
+    ports:
+      - "7700:7700"
+    volumes:
+      - meilisearch_data:/meili_data
+    profiles:
+      - search
+
+volumes:
+  postgres_data:
+  redis_data:
+  meilisearch_data:
+
+networks:
+  default:
+    name: riftmarket-network

@@ -1,0 +1,410 @@
+# =============================================================================
+# Riftmarket GraphQL Schema
+# =============================================================================
+
+# Scalars
+scalar DateTime
+scalar BigInt
+
+# =============================================================================
+# Types
+# =============================================================================
+
+type Collection {
+  id: ID!
+  chainId: Int!
+  address: String!
+  name: String!
+  symbol: String
+  description: String
+  imageUrl: String
+  bannerUrl: String
+  externalUrl: String
+  ownerAddress: String
+  isVerified: Boolean!
+
+  # Stats
+  floorPrice: String
+  totalVolume: String
+  ownerCount: Int
+  tokenCount: Int
+
+  # Relations
+  tokens(first: Int, after: String): TokenConnection!
+  listings(first: Int, after: String): ListingConnection!
+
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type Token {
+  id: ID!
+  chainId: Int!
+  collectionAddress: String!
+  tokenId: String!
+  ownerAddress: String!
+  name: String
+  description: String
+  imageUrl: String
+  animationUrl: String
+  metadataUri: String
+  rarityRank: Int
+  rarityScore: Float
+
+  # Relations
+  collection: Collection!
+  listing: Listing
+  offers(first: Int, after: String): OfferConnection!
+  traits: [Trait!]!
+
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type Trait {
+  traitType: String!
+  value: String!
+  displayType: String
+  count: Int
+  percentage: Float
+}
+
+type Listing {
+  id: ID!
+  chainId: Int!
+  collectionAddress: String!
+  tokenId: String!
+  makerAddress: String!
+  takerAddress: String
+  paymentToken: String!
+  price: String!
+  startTime: DateTime!
+  endTime: DateTime!
+  orderHash: String!
+  status: ListingStatus!
+
+  # Relations
+  token: Token!
+  maker: User!
+
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+enum ListingStatus {
+  ACTIVE
+  FILLED
+  CANCELLED
+  EXPIRED
+}
+
+type Offer {
+  id: ID!
+  chainId: Int!
+  collectionAddress: String!
+  tokenId: String
+  makerAddress: String!
+  paymentToken: String!
+  price: String!
+  startTime: DateTime!
+  endTime: DateTime!
+  orderHash: String!
+  status: OfferStatus!
+
+  # Relations
+  token: Token
+  collection: Collection!
+  maker: User!
+
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+enum OfferStatus {
+  ACTIVE
+  ACCEPTED
+  CANCELLED
+  EXPIRED
+}
+
+type User {
+  id: ID!
+  address: String!
+  username: String
+  bio: String
+  avatarUrl: String
+  bannerUrl: String
+  twitterHandle: String
+  discordHandle: String
+  websiteUrl: String
+
+  # Relations
+  tokens(first: Int, after: String): TokenConnection!
+  listings(first: Int, after: String): ListingConnection!
+  offers(first: Int, after: String): OfferConnection!
+
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type Activity {
+  id: ID!
+  chainId: Int!
+  collectionAddress: String!
+  tokenId: String!
+  type: ActivityType!
+  fromAddress: String!
+  toAddress: String
+  price: String
+  paymentToken: String
+  txHash: String
+  blockNumber: Int
+  timestamp: DateTime!
+
+  # Relations
+  token: Token!
+  collection: Collection!
+}
+
+enum ActivityType {
+  SALE
+  LISTING
+  OFFER
+  TRANSFER
+  MINT
+}
+
+# =============================================================================
+# Connections (Pagination)
+# =============================================================================
+
+type PageInfo {
+  hasNextPage: Boolean!
+  hasPreviousPage: Boolean!
+  startCursor: String
+  endCursor: String
+}
+
+type CollectionConnection {
+  edges: [CollectionEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type CollectionEdge {
+  cursor: String!
+  node: Collection!
+}
+
+type TokenConnection {
+  edges: [TokenEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type TokenEdge {
+  cursor: String!
+  node: Token!
+}
+
+type ListingConnection {
+  edges: [ListingEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type ListingEdge {
+  cursor: String!
+  node: Listing!
+}
+
+type OfferConnection {
+  edges: [OfferEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type OfferEdge {
+  cursor: String!
+  node: Offer!
+}
+
+type ActivityConnection {
+  edges: [ActivityEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type ActivityEdge {
+  cursor: String!
+  node: Activity!
+}
+
+# =============================================================================
+# Inputs
+# =============================================================================
+
+input CollectionFilter {
+  chainId: Int
+  isVerified: Boolean
+}
+
+input TokenFilter {
+  chainId: Int
+  collectionAddress: String
+  ownerAddress: String
+  isListed: Boolean
+  priceMin: String
+  priceMax: String
+  traits: [TraitFilter!]
+}
+
+input TraitFilter {
+  traitType: String!
+  values: [String!]!
+}
+
+input ListingFilter {
+  chainId: Int
+  collectionAddress: String
+  makerAddress: String
+  status: ListingStatus
+}
+
+enum CollectionSortBy {
+  VOLUME_DESC
+  VOLUME_ASC
+  FLOOR_PRICE_DESC
+  FLOOR_PRICE_ASC
+  CREATED_AT_DESC
+  CREATED_AT_ASC
+}
+
+enum TokenSortBy {
+  PRICE_DESC
+  PRICE_ASC
+  RARITY_ASC
+  RARITY_DESC
+  RECENT
+}
+
+# =============================================================================
+# Queries
+# =============================================================================
+
+type Query {
+  # Collections
+  collection(chainId: Int!, address: String!): Collection
+  collections(
+    first: Int
+    after: String
+    filter: CollectionFilter
+    sortBy: CollectionSortBy
+  ): CollectionConnection!
+
+  # Tokens
+  token(chainId: Int!, collectionAddress: String!, tokenId: String!): Token
+  tokens(
+    first: Int
+    after: String
+    filter: TokenFilter
+    sortBy: TokenSortBy
+  ): TokenConnection!
+
+  # Listings
+  listing(id: ID!): Listing
+  listings(
+    first: Int
+    after: String
+    filter: ListingFilter
+  ): ListingConnection!
+
+  # Users
+  user(address: String!): User
+
+  # Activity
+  activity(
+    first: Int
+    after: String
+    chainId: Int
+    collectionAddress: String
+    tokenId: String
+    types: [ActivityType!]
+  ): ActivityConnection!
+
+  # Search
+  search(query: String!, first: Int): SearchResult!
+}
+
+type SearchResult {
+  collections: [Collection!]!
+  tokens: [Token!]!
+}
+
+# =============================================================================
+# Mutations
+# =============================================================================
+
+type Mutation {
+  # Listings
+  createListing(input: CreateListingInput!): Listing!
+  cancelListing(id: ID!): Listing!
+
+  # Offers
+  createOffer(input: CreateOfferInput!): Offer!
+  cancelOffer(id: ID!): Offer!
+  acceptOffer(id: ID!): Offer!
+
+  # User
+  updateProfile(input: UpdateProfileInput!): User!
+}
+
+input CreateListingInput {
+  chainId: Int!
+  collectionAddress: String!
+  tokenId: String!
+  paymentToken: String!
+  price: String!
+  startTime: DateTime!
+  endTime: DateTime!
+  signature: String!
+}
+
+input CreateOfferInput {
+  chainId: Int!
+  collectionAddress: String!
+  tokenId: String
+  paymentToken: String!
+  price: String!
+  startTime: DateTime!
+  endTime: DateTime!
+  signature: String!
+}
+
+input UpdateProfileInput {
+  username: String
+  bio: String
+  avatarUrl: String
+  bannerUrl: String
+  twitterHandle: String
+  discordHandle: String
+  websiteUrl: String
+}
+
+# =============================================================================
+# Subscriptions
+# =============================================================================
+
+type Subscription {
+  # Real-time listing updates
+  listingCreated(collectionAddress: String): Listing!
+  listingFilled(collectionAddress: String): Listing!
+  listingCancelled(collectionAddress: String): Listing!
+
+  # Real-time offer updates
+  offerCreated(collectionAddress: String, tokenId: String): Offer!
+  offerAccepted(collectionAddress: String, tokenId: String): Offer!
+
+  # Real-time floor price updates
+  floorPriceUpdated(collectionAddress: String!): Collection!
+}

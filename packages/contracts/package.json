@@ -1,0 +1,18 @@
+{
+  "name": "@riftmarket/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "forge build",
+    "test": "forge test",
+    "test:coverage": "forge coverage",
+    "test:gas": "forge test --gas-report",
+    "lint": "solhint 'src/**/*.sol'",
+    "format": "forge fmt",
+    "deploy:sepolia": "forge script script/Deploy.s.sol --rpc-url $RPC_SEPOLIA --broadcast --verify",
+    "clean": "forge clean"
+  },
+  "devDependencies": {
+    "solhint": "^4.1.0"
+  }
+}

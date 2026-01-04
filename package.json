@@ -1,0 +1,43 @@
+{
+  "name": "riftmarket",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Open-source, white-label, cross-chain NFT marketplace",
+  "license": "MIT",
+  "scripts": {
+    "dev": "pnpm run --parallel dev",
+    "dev:web": "pnpm --filter @riftmarket/web dev",
+    "dev:api": "make -C apps/api dev",
+    "dev:indexer": "pnpm --filter @riftmarket/indexer dev",
+    "build": "pnpm run --parallel build",
+    "build:web": "pnpm --filter @riftmarket/web build",
+    "build:contracts": "pnpm --filter @riftmarket/contracts build",
+    "test": "pnpm run --parallel test",
+    "test:contracts": "pnpm --filter @riftmarket/contracts test",
+    "lint": "pnpm run --parallel lint",
+    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,json,md}\"",
+    "clean": "pnpm run --parallel clean",
+    "typecheck": "pnpm run --parallel typecheck"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "prettier": "^3.2.0",
+    "typescript": "^5.3.0"
+  },
+  "pnpm": {
+    "overrides": {
+      "zod": "^3.23.0"
+    },
+    "peerDependencyRules": {
+      "allowedVersions": {
+        "react": "19"
+      }
+    }
+  },
+  "packageManager": "pnpm@9.0.0",
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  }
+}
