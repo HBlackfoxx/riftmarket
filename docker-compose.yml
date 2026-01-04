@@ -1,4 +1,14 @@
-version: "3.8"
+# =============================================================================
+# Riftmarket Docker Compose - Base Configuration
+# =============================================================================
+# This is the base configuration. Use with:
+#   Development: docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+#   Production:  docker compose -f docker-compose.yml -f docker-compose.prod.yml up
+#
+# Or use the Makefile shortcuts:
+#   make docker-up      (development)
+#   make docker-up-prod (production)
+# =============================================================================
 
 services:
   # ==========================================================================
@@ -9,16 +19,14 @@ services:
     container_name: riftmarket-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_USER: riftmarket
-      POSTGRES_PASSWORD: riftmarket
-      POSTGRES_DB: riftmarket
-    ports:
-      - "5432:5432"
+      POSTGRES_USER: ${POSTGRES_USER:-riftmarket}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-riftmarket}
+      POSTGRES_DB: ${POSTGRES_DB:-riftmarket}
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./scripts/init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U riftmarket -d riftmarket"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-riftmarket} -d ${POSTGRES_DB:-riftmarket}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -30,8 +38,6 @@ services:
     image: redis:7-alpine
     container_name: riftmarket-redis
     restart: unless-stopped
-    ports:
-      - "6379:6379"
     volumes:
       - redis_data:/data
     command: redis-server --appendonly yes
@@ -41,27 +47,9 @@ services:
       timeout: 5s
       retries: 5
 
-  # ==========================================================================
-  # Meilisearch (optional, for full-text search)
-  # ==========================================================================
-  meilisearch:
-    image: getmeili/meilisearch:v1.6
-    container_name: riftmarket-meilisearch
-    restart: unless-stopped
-    environment:
-      MEILI_ENV: development
-      MEILI_NO_ANALYTICS: true
-    ports:
-      - "7700:7700"
-    volumes:
-      - meilisearch_data:/meili_data
-    profiles:
-      - search
-
 volumes:
   postgres_data:
   redis_data:
-  meilisearch_data:
 
 networks:
   default:

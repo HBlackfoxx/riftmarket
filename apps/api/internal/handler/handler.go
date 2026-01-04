@@ -10,6 +10,8 @@ type Handlers struct {
 	Health  *HealthHandler
 	Auth    *AuthHandler
 	GraphQL *GraphQLHandler
+	Offer   *OfferHandler
+	Listing *ListingHandler
 }
 
 // NewHandlers creates all handlers
@@ -18,5 +20,7 @@ func NewHandlers(services *service.Services, cfg *config.Config) *Handlers {
 		Health:  NewHealthHandler(services),
 		Auth:    NewAuthHandler(services.Auth),
 		GraphQL: NewGraphQLHandler(services, cfg),
+		Offer:   NewOfferHandler(services.Offer),
+		Listing: NewListingHandler(services.Listing),
 	}
 }

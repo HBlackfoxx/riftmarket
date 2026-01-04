@@ -45,7 +45,7 @@ func Load() (*Config, error) {
 		Environment: getEnv("API_ENV", "development"),
 
 		// Database
-		DatabaseURL: getEnv("DATABASE_URL", "postgresql://riftmarket:riftmarket@localhost:5432/riftmarket?sslmode=disable"),
+		DatabaseURL: getEnv("DATABASE_URL", "postgresql://riftmarket:riftmarket@localhost:5433/riftmarket?sslmode=disable"),
 		RedisURL:    getEnv("REDIS_URL", "redis://localhost:6379"),
 
 		// Security

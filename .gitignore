@@ -42,8 +42,11 @@ docs/build/
 # =============================================================================
 
 .env
-.env.*
+.env.local
+.env.production
 !.env.example
+!.env.development
+!.env.production.example
 
 # Private keys (NEVER commit these)
 *.pem

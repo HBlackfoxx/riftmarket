@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity ^0.8.24;
+pragma solidity ^0.8.28;
 
 /**
  * @title IMarketplace
@@ -88,7 +88,7 @@ interface IMarketplace {
     error InvalidSignature();
     error OrderExpired();
     error OrderNotStarted();
-    error OrderCancelled();
+    error OrderIsCancelled();
     error OrderAlreadyFilled();
     error InvalidPrice();
     error InsufficientPayment();

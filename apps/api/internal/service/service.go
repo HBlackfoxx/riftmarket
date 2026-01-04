@@ -12,6 +12,7 @@ type Services struct {
 	Token      *TokenService
 	Listing    *ListingService
 	Auth       *AuthService
+	Offer      *OfferService
 }
 
 // NewServices creates all services
@@ -21,5 +22,6 @@ func NewServices(repos *repository.Repositories, redis *database.Redis, cfg *con
 		Token:      NewTokenService(repos.Token, redis),
 		Listing:    NewListingService(repos.Listing, repos.Token, redis),
 		Auth:       NewAuthService(repos.User, redis, cfg),
+		Offer:      NewOfferService(repos.Offer, repos.Token, redis),
 	}
 }

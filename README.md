@@ -21,7 +21,7 @@
 | **Frontend** | Next.js 15, wagmi v2, viem, RainbowKit, Tailwind CSS, shadcn/ui |
 | **Backend** | Go 1.22+, Fiber, gqlgen (GraphQL), sqlc |
 | **Database** | PostgreSQL 16 + TimescaleDB, Redis 7 |
-| **Contracts** | Solidity 0.8.24, Foundry, Seaport 1.6, LayerZero v2 |
+| **Contracts** | Solidity 0.8.28, Foundry, Seaport 1.6, LayerZero v2, UUPS Upgradeable |
 | **Indexer** | Ponder |
 
 ## Quick Start
@@ -44,11 +44,21 @@ cd riftmarket
 # Install dependencies
 make setup
 
+# Copy environment file
+copy .env.development .env   # Windows
+cp .env.development .env     # Linux/Mac
+
 # Start Docker services (PostgreSQL, Redis)
 make docker-up
 
 # Run database migrations
 make migrate
+
+# Start local blockchain (optional, new terminal)
+make anvil
+
+# Deploy contracts to local blockchain (optional)
+make deploy-local
 
 # Start development servers
 make dev
@@ -57,15 +67,28 @@ make dev
 ### Available Commands
 
 ```bash
-make help           # Show all commands
-make setup          # Install all dependencies
-make dev            # Start all development servers
-make test           # Run all tests
-make build          # Build all packages
-make docker-up      # Start Docker containers
-make docker-down    # Stop Docker containers
-make migrate        # Run database migrations
-make lint           # Run all linters
+# Development
+make help              # Show all commands
+make setup             # Install all dependencies
+make dev               # Start all development servers
+make test              # Run all tests
+make build             # Build all packages (dev)
+make docker-up         # Start Docker containers (dev)
+make docker-down       # Stop Docker containers
+
+# Blockchain
+make anvil             # Start local Anvil blockchain
+make deploy-local      # Deploy contracts to Anvil
+
+# Database
+make migrate           # Run database migrations
+make seed              # Seed sample data
+
+# Production
+make build-prod        # Build all packages (production optimized)
+make docker-up-prod    # Start Docker containers (prod)
+make deploy-sepolia    # Deploy to Sepolia testnet
+make deploy-mainnet    # Deploy to Ethereum mainnet
 ```
 
 ## Project Structure
@@ -102,18 +125,29 @@ See `project-docs/CUSTOMIZATION.md` for detailed white-labeling guide.
 
 ## Smart Contracts
 
+All contracts use the **UUPS Proxy Pattern** for upgradeability.
+
 | Contract | Description |
 |----------|-------------|
 | `Marketplace.sol` | Main exchange contract for order fulfillment |
 | `OrderValidator.sol` | EIP-712 signature validation |
 | `RoyaltyEngine.sol` | EIP-2981 royalty calculation |
 
+### Local Development
+
+```bash
+# Start Anvil (local blockchain)
+make anvil
+
+# Deploy to local Anvil
+make deploy-local
+```
+
 ### Deploy to Testnet
 
 ```bash
-# Deploy to Sepolia
-cd packages/contracts
-forge script script/Deploy.s.sol --rpc-url $RPC_SEPOLIA --broadcast --verify
+# Deploy to Sepolia (uses production profile with optimized contracts)
+make deploy-sepolia
 ```
 
 ## Contributing

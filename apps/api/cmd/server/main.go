@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -70,9 +71,9 @@ func main() {
 	app.Use(recover.New())
 	app.Use(logger.New())
 	app.Use(cors.New(cors.Config{
-		AllowOrigins: cfg.CORSOrigins,
-		AllowHeaders: []string{"Origin", "Content-Type", "Accept", "Authorization"},
-		AllowMethods: []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
+		AllowOrigins: strings.Join(cfg.CORSOrigins, ","),
+		AllowHeaders: "Origin, Content-Type, Accept, Authorization",
+		AllowMethods: "GET, POST, PUT, DELETE, OPTIONS",
 	}))
 
 	// Rate limiting
@@ -93,6 +94,24 @@ func main() {
 	auth.Get("/nonce", handlers.Auth.GetNonce)
 	auth.Post("/verify", handlers.Auth.Verify)
 	auth.Post("/logout", handlers.Auth.Logout)
+
+	// Listings routes
+	listings := v1.Group("/listings")
+	listings.Get("/:id", handlers.Listing.GetByID)
+	listings.Get("/token/:chainId/:collection/:tokenId", handlers.Listing.GetActiveByToken)
+	listings.Get("/collection/:chainId/:collection", handlers.Listing.ListByCollection)
+	listings.Post("/", middleware.RequireAuth(), handlers.Listing.Create)
+	listings.Delete("/:id", middleware.RequireAuth(), handlers.Listing.Cancel)
+
+	// Offers routes
+	offers := v1.Group("/offers")
+	offers.Get("/:id", handlers.Offer.GetByID)
+	offers.Get("/token/:chainId/:collection/:tokenId", handlers.Offer.ListByToken)
+	offers.Get("/collection/:chainId/:collection", handlers.Offer.ListByCollection)
+	offers.Get("/maker/:address", handlers.Offer.ListByMaker)
+	offers.Get("/highest/:chainId/:collection/:tokenId", handlers.Offer.GetHighestByToken)
+	offers.Post("/", middleware.RequireAuth(), handlers.Offer.Create)
+	offers.Delete("/:id", middleware.RequireAuth(), handlers.Offer.Cancel)
 
 	// GraphQL routes
 	app.Post("/graphql", handlers.GraphQL.Handler)

@@ -1,0 +1,59 @@
+# =============================================================================
+# Riftmarket Docker Compose - Development Overrides
+# =============================================================================
+# Use with: docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+# Or:       make docker-up
+# =============================================================================
+
+services:
+  # ==========================================================================
+  # PostgreSQL - Development overrides
+  # ==========================================================================
+  postgres:
+    ports:
+      - "5433:5432"  # Exposed for local development tools
+    environment:
+      # Development credentials (override in .env for different values)
+      POSTGRES_USER: ${POSTGRES_USER:-riftmarket}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-riftmarket}
+      POSTGRES_DB: ${POSTGRES_DB:-riftmarket}
+
+  # ==========================================================================
+  # Redis - Development overrides
+  # ==========================================================================
+  redis:
+    ports:
+      - "6379:6379"  # Exposed for local development tools
+
+  # ==========================================================================
+  # Anvil (local Ethereum node for development)
+  # ==========================================================================
+  anvil:
+    image: ghcr.io/foundry-rs/foundry:latest
+    container_name: riftmarket-anvil
+    restart: unless-stopped
+    ports:
+      - "8545:8545"
+    entrypoint: ["anvil", "--host", "0.0.0.0", "--chain-id", "31337"]
+    profiles:
+      - blockchain
+
+  # ==========================================================================
+  # Meilisearch (full-text search for development)
+  # ==========================================================================
+  meilisearch:
+    image: getmeili/meilisearch:v1.6
+    container_name: riftmarket-meilisearch
+    restart: unless-stopped
+    environment:
+      MEILI_ENV: development
+      MEILI_NO_ANALYTICS: true
+    ports:
+      - "7700:7700"
+    volumes:
+      - meilisearch_data:/meili_data
+    profiles:
+      - search
+
+volumes:
+  meilisearch_data:

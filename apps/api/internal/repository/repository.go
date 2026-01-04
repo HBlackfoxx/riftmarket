@@ -10,6 +10,7 @@ type Repositories struct {
 	Token      *TokenRepository
 	Listing    *ListingRepository
 	User       *UserRepository
+	Offer      *OfferRepository
 }
 
 // NewRepositories creates all repositories
@@ -19,5 +20,6 @@ func NewRepositories(db *database.Postgres) *Repositories {
 		Token:      NewTokenRepository(db),
 		Listing:    NewListingRepository(db),
 		User:       NewUserRepository(db),
+		Offer:      NewOfferRepository(db),
 	}
 }

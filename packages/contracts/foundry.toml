@@ -2,12 +2,45 @@
 src = "src"
 out = "out"
 libs = ["lib"]
-solc = "0.8.24"
+solc = "0.8.28"
+evm_version = "cancun"
 optimizer = true
 optimizer_runs = 200
-via_ir = false
+via_ir = true
 ffi = false
 fs_permissions = [{ access = "read", path = "./"}]
+
+# =============================================================================
+# Production Profile
+# =============================================================================
+# Use with: forge build --profile production
+# Higher optimizer runs = more gas efficient but slower compilation
+[profile.production]
+src = "src"
+out = "out"
+libs = ["lib"]
+solc = "0.8.28"
+evm_version = "cancun"
+optimizer = true
+optimizer_runs = 200000  # Much higher for production - optimizes for cheaper runtime gas
+via_ir = true
+ffi = false
+fs_permissions = [{ access = "read", path = "./"}]
+
+# =============================================================================
+# CI Profile (fast compilation for testing)
+# =============================================================================
+# Use with: forge build --profile ci
+[profile.ci]
+src = "src"
+out = "out"
+libs = ["lib"]
+solc = "0.8.28"
+evm_version = "cancun"
+optimizer = true
+optimizer_runs = 200
+via_ir = true
+fuzz = { runs = 100 }  # Fewer fuzz runs for faster CI
 
 # Formatter settings
 [fmt]
@@ -32,17 +65,21 @@ fail_on_revert = false
 # Gas reports - list contracts to include in gas report
 gas_reports = ["Marketplace", "RoyaltyEngine", "OrderValidator"]
 
-# Etherscan verification
-[etherscan]
-sepolia = { key = "${ETHERSCAN_API_KEY}" }
-mainnet = { key = "${ETHERSCAN_API_KEY}" }
-base = { key = "${BASESCAN_API_KEY}" }
-arbitrum = { key = "${ARBISCAN_API_KEY}" }
-
 # RPC endpoints
 [rpc_endpoints]
-sepolia = "${RPC_SEPOLIA}"
-mainnet = "${RPC_ETHEREUM}"
-base = "${RPC_BASE}"
-arbitrum = "${RPC_ARBITRUM}"
 localhost = "http://localhost:8545"
+
+# =============================================================================
+# Etherscan & RPC (uncomment and set in .env for testnet/mainnet deployments)
+# =============================================================================
+# To deploy to testnets/mainnet, create packages/contracts/.env with:
+#   ETHERSCAN_API_KEY=your-key
+#   BASESCAN_API_KEY=your-key
+#   RPC_SEPOLIA=https://eth-sepolia.g.alchemy.com/v2/your-key
+#   RPC_ETHEREUM=https://eth-mainnet.g.alchemy.com/v2/your-key
+#
+# Then uncomment below:
+# [etherscan]
+# sepolia = { key = "${ETHERSCAN_API_KEY}" }
+# mainnet = { key = "${ETHERSCAN_API_KEY}" }
+# base = { key = "${BASESCAN_API_KEY}" }

@@ -1,13 +1,17 @@
 // SPDX-License-Identifier: MIT
-pragma solidity ^0.8.24;
+pragma solidity ^0.8.28;
 
 import {IERC721} from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
 import {IERC1155} from "@openzeppelin/contracts/token/ERC1155/IERC1155.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
-import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
-import {EIP712} from "@openzeppelin/contracts/utils/cryptography/EIP712.sol";
+
+import {Initializable} from "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol";
+import {UUPSUpgradeable} from "@openzeppelin/contracts-upgradeable/proxy/utils/UUPSUpgradeable.sol";
+import {OwnableUpgradeable} from "@openzeppelin/contracts-upgradeable/access/OwnableUpgradeable.sol";
+import {EIP712Upgradeable} from "@openzeppelin/contracts-upgradeable/utils/cryptography/EIP712Upgradeable.sol";
 import {ECDSA} from "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
 
 import {IMarketplace} from "./interfaces/IMarketplace.sol";
@@ -18,8 +22,16 @@ import {IRoyaltyEngine} from "./interfaces/IRoyaltyEngine.sol";
  * @author Riftmarket
  * @notice Main marketplace contract for trading NFTs
  * @dev Implements EIP-712 signed orders for gasless listings
+ *      Uses UUPS proxy pattern for upgradeability
  */
-contract Marketplace is IMarketplace, EIP712, ReentrancyGuard, Ownable {
+contract Marketplace is
+    IMarketplace,
+    Initializable,
+    UUPSUpgradeable,
+    OwnableUpgradeable,
+    ReentrancyGuard,
+    EIP712Upgradeable
+{
     using SafeERC20 for IERC20;
 
     // =========================================================================
@@ -31,7 +43,7 @@ contract Marketplace is IMarketplace, EIP712, ReentrancyGuard, Ownable {
     );
 
     uint256 public constant PROTOCOL_FEE_BPS = 250; // 2.5%
-    uint256 public constant BPS_DENOMINATOR = 10000;
+    uint256 public constant BPS_DENOMINATOR = 10_000;
 
     // =========================================================================
     // State Variables
@@ -49,14 +61,36 @@ contract Marketplace is IMarketplace, EIP712, ReentrancyGuard, Ownable {
     /// @notice Maker nonce for bulk cancellation
     mapping(address => uint256) private _nonces;
 
+    /// @dev Gap for future storage variables
+    uint256[50] private __gap;
+
     // =========================================================================
-    // Constructor
+    // Constructor (disabled for UUPS)
     // =========================================================================
 
-    constructor(
+    /// @custom:oz-upgrades-unsafe-allow constructor
+    constructor() {
+        _disableInitializers();
+    }
+
+    // =========================================================================
+    // Initializer
+    // =========================================================================
+
+    /**
+     * @notice Initialize the marketplace contract
+     * @param _royaltyEngine Address of the royalty engine
+     * @param _feeRecipient Address to receive protocol fees
+     * @param _owner Address of the contract owner
+     */
+    function initialize(
         address _royaltyEngine,
-        address _feeRecipient
-    ) EIP712("Riftmarket", "1") Ownable(msg.sender) {
+        address _feeRecipient,
+        address _owner
+    ) external initializer {
+        __Ownable_init(_owner);
+        __EIP712_init("Riftmarket", "1");
+
         royaltyEngine = IRoyaltyEngine(_royaltyEngine);
         feeRecipient = _feeRecipient;
     }
@@ -68,10 +102,11 @@ contract Marketplace is IMarketplace, EIP712, ReentrancyGuard, Ownable {
     /**
      * @inheritdoc IMarketplace
      */
-    function fulfillOrder(
-        Order calldata order,
-        bytes calldata signature
-    ) external payable nonReentrant {
+    function fulfillOrder(Order calldata order, bytes calldata signature)
+        external
+        payable
+        nonReentrant
+    {
         // Validate order
         bytes32 orderHash = _getOrderHash(order);
         _validateOrderForFulfillment(order, orderHash, signature);
@@ -81,11 +116,8 @@ contract Marketplace is IMarketplace, EIP712, ReentrancyGuard, Ownable {
 
         // Calculate fees
         uint256 protocolFee = (order.price * PROTOCOL_FEE_BPS) / BPS_DENOMINATOR;
-        (address royaltyReceiver, uint256 royaltyAmount) = royaltyEngine.getRoyaltyInfo(
-            order.collection,
-            order.tokenId,
-            order.price
-        );
+        (address royaltyReceiver, uint256 royaltyAmount) =
+            royaltyEngine.getRoyaltyInfo(order.collection, order.tokenId, order.price);
 
         uint256 sellerProceeds = order.price - protocolFee - royaltyAmount;
 
@@ -133,11 +165,7 @@ contract Marketplace is IMarketplace, EIP712, ReentrancyGuard, Ownable {
             IERC721(order.collection).safeTransferFrom(order.maker, msg.sender, order.tokenId);
         } else {
             IERC1155(order.collection).safeTransferFrom(
-                order.maker,
-                msg.sender,
-                order.tokenId,
-                order.amount,
-                ""
+                order.maker, msg.sender, order.tokenId, order.amount, ""
             );
         }
 
@@ -200,10 +228,11 @@ contract Marketplace is IMarketplace, EIP712, ReentrancyGuard, Ownable {
     /**
      * @inheritdoc IMarketplace
      */
-    function validateOrder(
-        Order calldata order,
-        bytes calldata signature
-    ) external view returns (bool) {
+    function validateOrder(Order calldata order, bytes calldata signature)
+        external
+        view
+        returns (bool)
+    {
         bytes32 orderHash = _getOrderHash(order);
         return _isValidOrder(order, orderHash, signature);
     }
@@ -220,6 +249,14 @@ contract Marketplace is IMarketplace, EIP712, ReentrancyGuard, Ownable {
      */
     function getNonce(address maker) external view returns (uint256) {
         return _nonces[maker];
+    }
+
+    /**
+     * @notice Get the current implementation version
+     * @return Version string
+     */
+    function version() external pure returns (string memory) {
+        return "1.0.0";
     }
 
     // =========================================================================
@@ -245,6 +282,11 @@ contract Marketplace is IMarketplace, EIP712, ReentrancyGuard, Ownable {
     // =========================================================================
     // Internal Functions
     // =========================================================================
+
+    /**
+     * @dev Authorize upgrade - only owner can upgrade
+     */
+    function _authorizeUpgrade(address newImplementation) internal override onlyOwner {}
 
     function _getOrderHash(Order calldata order) internal view returns (bytes32) {
         return _hashTypedDataV4(
@@ -281,7 +323,7 @@ contract Marketplace is IMarketplace, EIP712, ReentrancyGuard, Ownable {
 
         // Check order not cancelled or filled
         OrderStatus storage status = _orderStatus[orderHash];
-        if (status.isCancelled) revert OrderCancelled();
+        if (status.isCancelled) revert OrderIsCancelled();
         if (status.filledAmount >= order.amount) revert OrderAlreadyFilled();
 
         // Check timing
@@ -309,11 +351,11 @@ contract Marketplace is IMarketplace, EIP712, ReentrancyGuard, Ownable {
         }
     }
 
-    function _isValidOrder(
-        Order calldata order,
-        bytes32 orderHash,
-        bytes calldata signature
-    ) internal view returns (bool) {
+    function _isValidOrder(Order calldata order, bytes32 orderHash, bytes calldata signature)
+        internal
+        view
+        returns (bool)
+    {
         // Recover signer
         address signer = ECDSA.recover(orderHash, signature);
 
@@ -322,7 +364,7 @@ contract Marketplace is IMarketplace, EIP712, ReentrancyGuard, Ownable {
     }
 
     function _transferETH(address to, uint256 amount) internal {
-        (bool success, ) = to.call{value: amount}("");
+        (bool success,) = to.call{value: amount}("");
         if (!success) revert TransferFailed();
     }
 }

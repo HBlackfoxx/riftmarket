@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MIT
-pragma solidity ^0.8.24;
+pragma solidity ^0.8.28;
 
 import {Test, console} from "forge-std/Test.sol";
+import {ERC1967Proxy} from "@openzeppelin/contracts/proxy/ERC1967/ERC1967Proxy.sol";
+
 import {Marketplace, IMarketplace} from "../src/Marketplace.sol";
 import {RoyaltyEngine} from "../src/RoyaltyEngine.sol";
 import {OrderValidator} from "../src/OrderValidator.sol";
@@ -11,7 +13,7 @@ import {MockERC2981} from "./mocks/MockERC2981.sol";
 
 /**
  * @title MarketplaceTest
- * @notice Tests for the Marketplace contract
+ * @notice Tests for the Marketplace contract (UUPS Upgradeable)
  */
 contract MarketplaceTest is Test {
     // =========================================================================
@@ -25,6 +27,7 @@ contract MarketplaceTest is Test {
     MockERC1155 public mockERC1155;
     MockERC2981 public mockWithRoyalty;
 
+    address public owner = address(this);
     address public feeRecipient = address(0xFEE);
     address public maker = address(0x1);
     address public taker = address(0x2);
@@ -38,10 +41,32 @@ contract MarketplaceTest is Test {
     // =========================================================================
 
     function setUp() public {
-        // Deploy contracts
-        royaltyEngine = new RoyaltyEngine();
-        marketplace = new Marketplace(address(royaltyEngine), feeRecipient);
-        orderValidator = new OrderValidator(address(marketplace));
+        // Deploy RoyaltyEngine (implementation + proxy)
+        RoyaltyEngine royaltyEngineImpl = new RoyaltyEngine();
+        ERC1967Proxy royaltyEngineProxy = new ERC1967Proxy(
+            address(royaltyEngineImpl),
+            abi.encodeCall(RoyaltyEngine.initialize, (owner))
+        );
+        royaltyEngine = RoyaltyEngine(address(royaltyEngineProxy));
+
+        // Deploy Marketplace (implementation + proxy)
+        Marketplace marketplaceImpl = new Marketplace();
+        ERC1967Proxy marketplaceProxy = new ERC1967Proxy(
+            address(marketplaceImpl),
+            abi.encodeCall(
+                Marketplace.initialize,
+                (address(royaltyEngine), feeRecipient, owner)
+            )
+        );
+        marketplace = Marketplace(address(marketplaceProxy));
+
+        // Deploy OrderValidator (implementation + proxy)
+        OrderValidator orderValidatorImpl = new OrderValidator();
+        ERC1967Proxy orderValidatorProxy = new ERC1967Proxy(
+            address(orderValidatorImpl),
+            abi.encodeCall(OrderValidator.initialize, (address(marketplace), owner))
+        );
+        orderValidator = OrderValidator(address(orderValidatorProxy));
 
         // Deploy mock NFTs
         mockNFT = new MockERC721("Mock NFT", "MNFT");
@@ -68,10 +93,11 @@ contract MarketplaceTest is Test {
     // Helper Functions
     // =========================================================================
 
-    function _createOrder(
-        uint256 tokenId,
-        uint256 price
-    ) internal view returns (IMarketplace.Order memory) {
+    function _createOrder(uint256 tokenId, uint256 price)
+        internal
+        view
+        returns (IMarketplace.Order memory)
+    {
         return IMarketplace.Order({
             maker: maker,
             taker: address(0),
@@ -88,13 +114,29 @@ contract MarketplaceTest is Test {
         });
     }
 
-    function _signOrder(
-        IMarketplace.Order memory order,
-        uint256 privateKey
-    ) internal view returns (bytes memory) {
+    function _signOrder(IMarketplace.Order memory order, uint256 privateKey)
+        internal
+        view
+        returns (bytes memory)
+    {
         bytes32 orderHash = marketplace.getOrderHash(order);
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(privateKey, orderHash);
         return abi.encodePacked(r, s, v);
+    }
+
+    // =========================================================================
+    // Initialization Tests
+    // =========================================================================
+
+    function test_Initialize_Success() public view {
+        assertEq(address(marketplace.royaltyEngine()), address(royaltyEngine));
+        assertEq(marketplace.feeRecipient(), feeRecipient);
+        assertEq(marketplace.version(), "1.0.0");
+    }
+
+    function test_Initialize_RevertWhen_AlreadyInitialized() public {
+        vm.expectRevert();
+        marketplace.initialize(address(royaltyEngine), feeRecipient, owner);
     }
 
     // =========================================================================
@@ -118,7 +160,7 @@ contract MarketplaceTest is Test {
         assertEq(mockNFT.ownerOf(1), taker);
 
         // Verify payment (2.5% fee)
-        uint256 protocolFee = (1 ether * 250) / 10000;
+        uint256 protocolFee = (1 ether * 250) / 10_000;
         assertEq(maker.balance, makerBalanceBefore + 1 ether - protocolFee);
         assertEq(feeRecipient.balance, feeRecipientBalanceBefore + protocolFee);
     }
@@ -154,7 +196,7 @@ contract MarketplaceTest is Test {
         marketplace.fulfillOrder{value: 1 ether}(order, signature);
 
         // Verify royalty paid (5%)
-        uint256 royaltyAmount = (1 ether * 500) / 10000;
+        uint256 royaltyAmount = (1 ether * 500) / 10_000;
         assertEq(royaltyReceiver.balance, royaltyReceiverBalanceBefore + royaltyAmount);
     }
 
@@ -234,7 +276,7 @@ contract MarketplaceTest is Test {
 
         // Attempt to fulfill should revert
         vm.prank(taker);
-        vm.expectRevert(IMarketplace.OrderCancelled.selector);
+        vm.expectRevert(IMarketplace.OrderIsCancelled.selector);
         marketplace.fulfillOrder{value: 1 ether}(order, signature);
     }
 
@@ -271,13 +313,13 @@ contract MarketplaceTest is Test {
     // View Function Tests
     // =========================================================================
 
-    function test_GetOrderHash() public {
+    function test_GetOrderHash() public view {
         IMarketplace.Order memory order = _createOrder(1, 1 ether);
         bytes32 hash = marketplace.getOrderHash(order);
         assertTrue(hash != bytes32(0));
     }
 
-    function test_ValidateOrder() public {
+    function test_ValidateOrder() public view {
         IMarketplace.Order memory order = _createOrder(1, 1 ether);
         bytes memory signature = _signOrder(order, makerPrivateKey);
         assertTrue(marketplace.validateOrder(order, signature));
@@ -290,6 +332,47 @@ contract MarketplaceTest is Test {
         marketplace.incrementNonce();
 
         assertEq(marketplace.getNonce(maker), 1);
+    }
+
+    // =========================================================================
+    // Admin Function Tests
+    // =========================================================================
+
+    function test_SetFeeRecipient() public {
+        address newFeeRecipient = address(0x999);
+        marketplace.setFeeRecipient(newFeeRecipient);
+        assertEq(marketplace.feeRecipient(), newFeeRecipient);
+    }
+
+    function test_SetFeeRecipient_RevertWhen_NotOwner() public {
+        address newFeeRecipient = address(0x999);
+        vm.prank(taker);
+        vm.expectRevert();
+        marketplace.setFeeRecipient(newFeeRecipient);
+    }
+
+    // =========================================================================
+    // Upgrade Tests
+    // =========================================================================
+
+    function test_Upgrade_Success() public {
+        // Deploy new implementation
+        Marketplace newImpl = new Marketplace();
+
+        // Upgrade
+        marketplace.upgradeToAndCall(address(newImpl), "");
+
+        // Verify state preserved
+        assertEq(marketplace.feeRecipient(), feeRecipient);
+        assertEq(marketplace.version(), "1.0.0");
+    }
+
+    function test_Upgrade_RevertWhen_NotOwner() public {
+        Marketplace newImpl = new Marketplace();
+
+        vm.prank(taker);
+        vm.expectRevert();
+        marketplace.upgradeToAndCall(address(newImpl), "");
     }
 
     // =========================================================================

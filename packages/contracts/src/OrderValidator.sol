@@ -1,10 +1,14 @@
 // SPDX-License-Identifier: MIT
-pragma solidity ^0.8.24;
+pragma solidity ^0.8.28;
 
 import {IERC721} from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
 import {IERC1155} from "@openzeppelin/contracts/token/ERC1155/IERC1155.sol";
 import {ECDSA} from "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
-import {EIP712} from "@openzeppelin/contracts/utils/cryptography/EIP712.sol";
+
+import {Initializable} from "@openzeppelin/contracts-upgradeable/proxy/utils/Initializable.sol";
+import {UUPSUpgradeable} from "@openzeppelin/contracts-upgradeable/proxy/utils/UUPSUpgradeable.sol";
+import {OwnableUpgradeable} from "@openzeppelin/contracts-upgradeable/access/OwnableUpgradeable.sol";
+import {EIP712Upgradeable} from "@openzeppelin/contracts-upgradeable/utils/cryptography/EIP712Upgradeable.sol";
 
 import {IMarketplace} from "./interfaces/IMarketplace.sol";
 
@@ -13,8 +17,9 @@ import {IMarketplace} from "./interfaces/IMarketplace.sol";
  * @author Riftmarket
  * @notice Validates order signatures and checks order conditions
  * @dev Can be used by external contracts to validate orders before execution
+ *      Uses UUPS proxy pattern for upgradeability
  */
-contract OrderValidator is EIP712 {
+contract OrderValidator is Initializable, UUPSUpgradeable, OwnableUpgradeable, EIP712Upgradeable {
     using ECDSA for bytes32;
 
     // =========================================================================
@@ -30,7 +35,10 @@ contract OrderValidator is EIP712 {
     // =========================================================================
 
     /// @notice Reference to the marketplace contract
-    address public immutable marketplace;
+    address public marketplace;
+
+    /// @dev Gap for future storage variables
+    uint256[50] private __gap;
 
     // =========================================================================
     // Errors
@@ -47,10 +55,27 @@ contract OrderValidator is EIP712 {
     error InvalidTaker();
 
     // =========================================================================
-    // Constructor
+    // Constructor (disabled for UUPS)
     // =========================================================================
 
-    constructor(address _marketplace) EIP712("Riftmarket", "1") {
+    /// @custom:oz-upgrades-unsafe-allow constructor
+    constructor() {
+        _disableInitializers();
+    }
+
+    // =========================================================================
+    // Initializer
+    // =========================================================================
+
+    /**
+     * @notice Initialize the order validator contract
+     * @param _marketplace Address of the marketplace contract
+     * @param _owner Address of the contract owner
+     */
+    function initialize(address _marketplace, address _owner) external initializer {
+        __Ownable_init(_owner);
+        __EIP712_init("Riftmarket", "1");
+
         marketplace = _marketplace;
     }
 
@@ -65,11 +90,11 @@ contract OrderValidator is EIP712 {
      * @param nonce The maker's current nonce
      * @return isValid Whether the signature is valid
      */
-    function validateSignature(
-        IMarketplace.Order calldata order,
-        bytes calldata signature,
-        uint256 nonce
-    ) external view returns (bool isValid) {
+    function validateSignature(IMarketplace.Order calldata order, bytes calldata signature, uint256 nonce)
+        external
+        view
+        returns (bool isValid)
+    {
         bytes32 orderHash = _getOrderHash(order, nonce);
         address signer = ECDSA.recover(orderHash, signature);
         return signer == order.maker;
@@ -153,10 +178,11 @@ contract OrderValidator is EIP712 {
      * @param nonce The maker's nonce
      * @return The typed data hash
      */
-    function getOrderHash(
-        IMarketplace.Order calldata order,
-        uint256 nonce
-    ) external view returns (bytes32) {
+    function getOrderHash(IMarketplace.Order calldata order, uint256 nonce)
+        external
+        view
+        returns (bytes32)
+    {
         return _getOrderHash(order, nonce);
     }
 
@@ -168,14 +194,40 @@ contract OrderValidator is EIP712 {
         return _domainSeparatorV4();
     }
 
+    /**
+     * @notice Get the current implementation version
+     * @return Version string
+     */
+    function version() external pure returns (string memory) {
+        return "1.0.0";
+    }
+
+    // =========================================================================
+    // Admin Functions
+    // =========================================================================
+
+    /**
+     * @notice Update the marketplace address
+     * @param _marketplace New marketplace address
+     */
+    function setMarketplace(address _marketplace) external onlyOwner {
+        marketplace = _marketplace;
+    }
+
     // =========================================================================
     // Internal Functions
     // =========================================================================
 
-    function _getOrderHash(
-        IMarketplace.Order calldata order,
-        uint256 nonce
-    ) internal view returns (bytes32) {
+    /**
+     * @dev Authorize upgrade - only owner can upgrade
+     */
+    function _authorizeUpgrade(address newImplementation) internal override onlyOwner {}
+
+    function _getOrderHash(IMarketplace.Order calldata order, uint256 nonce)
+        internal
+        view
+        returns (bytes32)
+    {
         return _hashTypedDataV4(
             keccak256(
                 abi.encode(

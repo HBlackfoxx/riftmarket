@@ -11,9 +11,11 @@ import (
 )
 
 var (
+	ErrListingNotFound  = errors.New("listing not found")
 	ErrInvalidSignature = errors.New("invalid signature")
 	ErrNotOwner         = errors.New("not the token owner")
 	ErrAlreadyListed    = errors.New("token already listed")
+	ErrListingNotActive = errors.New("listing is not active")
 )
 
 // ListingService handles listing business logic
@@ -99,11 +101,15 @@ func (s *ListingService) Create(ctx context.Context, input CreateListingInput) (
 func (s *ListingService) Cancel(ctx context.Context, id, makerAddress string) error {
 	listing, err := s.repo.GetByID(ctx, id)
 	if err != nil {
-		return err
+		return ErrListingNotFound
 	}
 
 	if listing.MakerAddress != makerAddress {
 		return ErrNotOwner
+	}
+
+	if listing.Status != "active" {
+		return ErrListingNotActive
 	}
 
 	if err := s.repo.UpdateStatus(ctx, id, "cancelled"); err != nil {
