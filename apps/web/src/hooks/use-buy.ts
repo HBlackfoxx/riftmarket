@@ -56,7 +56,7 @@ export function useBuy(options?: UseBuyOptions) {
         price: BigInt(listing.price),
         startTime: BigInt(new Date(listing.startTime).getTime() / 1000),
         endTime: BigInt(new Date(listing.endTime).getTime() / 1000),
-        salt: BigInt(0), // TODO: Get salt from listing
+        salt: BigInt(listing.salt),
         orderType: OrderType.LISTING,
         tokenStandard: TokenStandard.ERC721,
       };

@@ -92,3 +92,87 @@ func (r *CollectionRepository) Create(ctx context.Context, c *model.Collection) 
 		c.ImageURL, c.BannerURL, c.ExternalURL, c.OwnerAddress,
 	).Scan(&c.ID, &c.CreatedAt, &c.UpdatedAt)
 }
+
+// UpdateStats updates collection statistics
+func (r *CollectionRepository) UpdateStats(ctx context.Context, chainID int, address string) error {
+	query := `
+		UPDATE collections
+		SET
+			floor_price = (
+				SELECT MIN(price::numeric)
+				FROM listings
+				WHERE chain_id = $1
+				  AND collection_address = $2
+				  AND status = 'active'
+				  AND expiration_time > NOW()
+			),
+			token_count = (
+				SELECT COUNT(DISTINCT token_id)
+				FROM tokens
+				WHERE chain_id = $1
+				  AND collection_address = $2
+			),
+			owner_count = (
+				SELECT COUNT(DISTINCT owner_address)
+				FROM tokens
+				WHERE chain_id = $1
+				  AND collection_address = $2
+			),
+			updated_at = NOW()
+		WHERE chain_id = $1 AND address = $2
+	`
+
+	_, err := r.db.Pool().Exec(ctx, query, chainID, address)
+	return err
+}
+
+// IncrementVolume adds to the total volume when a sale occurs
+func (r *CollectionRepository) IncrementVolume(ctx context.Context, chainID int, address string, amount string) error {
+	query := `
+		UPDATE collections
+		SET total_volume = COALESCE(total_volume, '0')::numeric + $3::numeric,
+		    updated_at = NOW()
+		WHERE chain_id = $1 AND address = $2
+	`
+
+	_, err := r.db.Pool().Exec(ctx, query, chainID, address, amount)
+	return err
+}
+
+// GetStats retrieves just the stats for a collection
+func (r *CollectionRepository) GetStats(ctx context.Context, chainID int, address string) (*CollectionStats, error) {
+	query := `
+		SELECT
+			COALESCE(floor_price, '0') as floor_price,
+			COALESCE(total_volume, '0') as total_volume,
+			COALESCE(owner_count, 0) as owner_count,
+			COALESCE(token_count, 0) as token_count,
+			(SELECT COUNT(*) FROM listings
+			 WHERE chain_id = $1 AND collection_address = $2 AND status = 'active' AND expiration_time > NOW()) as active_listings
+		FROM collections
+		WHERE chain_id = $1 AND address = $2
+	`
+
+	var stats CollectionStats
+	err := r.db.Pool().QueryRow(ctx, query, chainID, address).Scan(
+		&stats.FloorPrice,
+		&stats.TotalVolume,
+		&stats.OwnerCount,
+		&stats.TokenCount,
+		&stats.ActiveListings,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return &stats, nil
+}
+
+// CollectionStats holds computed collection statistics
+type CollectionStats struct {
+	FloorPrice     string `json:"floorPrice"`
+	TotalVolume    string `json:"totalVolume"`
+	OwnerCount     int    `json:"ownerCount"`
+	TokenCount     int    `json:"tokenCount"`
+	ActiveListings int    `json:"activeListings"`
+}

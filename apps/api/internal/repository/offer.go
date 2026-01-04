@@ -21,7 +21,7 @@ func NewOfferRepository(db *database.Postgres) *OfferRepository {
 func (r *OfferRepository) GetByID(ctx context.Context, id string) (*model.Offer, error) {
 	query := `
 		SELECT id, chain_id, collection_address, token_id, maker_address,
-		       payment_token, price, start_time, end_time,
+		       payment_token, price, salt, start_time, end_time,
 		       order_hash, signature, status, created_at, updated_at
 		FROM offers
 		WHERE id = $1
@@ -30,7 +30,7 @@ func (r *OfferRepository) GetByID(ctx context.Context, id string) (*model.Offer,
 	var o model.Offer
 	err := r.db.Pool().QueryRow(ctx, query, id).Scan(
 		&o.ID, &o.ChainID, &o.CollectionAddress, &o.TokenID, &o.MakerAddress,
-		&o.PaymentToken, &o.Price, &o.StartTime, &o.EndTime,
+		&o.PaymentToken, &o.Price, &o.Salt, &o.StartTime, &o.EndTime,
 		&o.OrderHash, &o.Signature, &o.Status, &o.CreatedAt, &o.UpdatedAt,
 	)
 	if err != nil {
@@ -44,7 +44,7 @@ func (r *OfferRepository) GetByID(ctx context.Context, id string) (*model.Offer,
 func (r *OfferRepository) GetByOrderHash(ctx context.Context, orderHash string) (*model.Offer, error) {
 	query := `
 		SELECT id, chain_id, collection_address, token_id, maker_address,
-		       payment_token, price, start_time, end_time,
+		       payment_token, price, salt, start_time, end_time,
 		       order_hash, signature, status, created_at, updated_at
 		FROM offers
 		WHERE order_hash = $1
@@ -53,7 +53,7 @@ func (r *OfferRepository) GetByOrderHash(ctx context.Context, orderHash string) 
 	var o model.Offer
 	err := r.db.Pool().QueryRow(ctx, query, orderHash).Scan(
 		&o.ID, &o.ChainID, &o.CollectionAddress, &o.TokenID, &o.MakerAddress,
-		&o.PaymentToken, &o.Price, &o.StartTime, &o.EndTime,
+		&o.PaymentToken, &o.Price, &o.Salt, &o.StartTime, &o.EndTime,
 		&o.OrderHash, &o.Signature, &o.Status, &o.CreatedAt, &o.UpdatedAt,
 	)
 	if err != nil {
@@ -67,7 +67,7 @@ func (r *OfferRepository) GetByOrderHash(ctx context.Context, orderHash string) 
 func (r *OfferRepository) ListByToken(ctx context.Context, chainID int, collectionAddress, tokenID string, limit, offset int) ([]*model.Offer, error) {
 	query := `
 		SELECT id, chain_id, collection_address, token_id, maker_address,
-		       payment_token, price, start_time, end_time,
+		       payment_token, price, salt, start_time, end_time,
 		       order_hash, signature, status, created_at, updated_at
 		FROM offers
 		WHERE chain_id = $1
@@ -91,7 +91,7 @@ func (r *OfferRepository) ListByToken(ctx context.Context, chainID int, collecti
 		var o model.Offer
 		err := rows.Scan(
 			&o.ID, &o.ChainID, &o.CollectionAddress, &o.TokenID, &o.MakerAddress,
-			&o.PaymentToken, &o.Price, &o.StartTime, &o.EndTime,
+			&o.PaymentToken, &o.Price, &o.Salt, &o.StartTime, &o.EndTime,
 			&o.OrderHash, &o.Signature, &o.Status, &o.CreatedAt, &o.UpdatedAt,
 		)
 		if err != nil {
@@ -107,7 +107,7 @@ func (r *OfferRepository) ListByToken(ctx context.Context, chainID int, collecti
 func (r *OfferRepository) ListByMaker(ctx context.Context, makerAddress string, limit, offset int) ([]*model.Offer, error) {
 	query := `
 		SELECT id, chain_id, collection_address, token_id, maker_address,
-		       payment_token, price, start_time, end_time,
+		       payment_token, price, salt, start_time, end_time,
 		       order_hash, signature, status, created_at, updated_at
 		FROM offers
 		WHERE maker_address = $1
@@ -126,7 +126,7 @@ func (r *OfferRepository) ListByMaker(ctx context.Context, makerAddress string, 
 		var o model.Offer
 		err := rows.Scan(
 			&o.ID, &o.ChainID, &o.CollectionAddress, &o.TokenID, &o.MakerAddress,
-			&o.PaymentToken, &o.Price, &o.StartTime, &o.EndTime,
+			&o.PaymentToken, &o.Price, &o.Salt, &o.StartTime, &o.EndTime,
 			&o.OrderHash, &o.Signature, &o.Status, &o.CreatedAt, &o.UpdatedAt,
 		)
 		if err != nil {
@@ -142,7 +142,7 @@ func (r *OfferRepository) ListByMaker(ctx context.Context, makerAddress string, 
 func (r *OfferRepository) ListByCollection(ctx context.Context, chainID int, collectionAddress string, limit, offset int) ([]*model.Offer, error) {
 	query := `
 		SELECT id, chain_id, collection_address, token_id, maker_address,
-		       payment_token, price, start_time, end_time,
+		       payment_token, price, salt, start_time, end_time,
 		       order_hash, signature, status, created_at, updated_at
 		FROM offers
 		WHERE chain_id = $1
@@ -166,7 +166,7 @@ func (r *OfferRepository) ListByCollection(ctx context.Context, chainID int, col
 		var o model.Offer
 		err := rows.Scan(
 			&o.ID, &o.ChainID, &o.CollectionAddress, &o.TokenID, &o.MakerAddress,
-			&o.PaymentToken, &o.Price, &o.StartTime, &o.EndTime,
+			&o.PaymentToken, &o.Price, &o.Salt, &o.StartTime, &o.EndTime,
 			&o.OrderHash, &o.Signature, &o.Status, &o.CreatedAt, &o.UpdatedAt,
 		)
 		if err != nil {
@@ -182,15 +182,15 @@ func (r *OfferRepository) ListByCollection(ctx context.Context, chainID int, col
 func (r *OfferRepository) Create(ctx context.Context, o *model.Offer) error {
 	query := `
 		INSERT INTO offers (chain_id, collection_address, token_id, maker_address,
-		                   payment_token, price, start_time, end_time,
+		                   payment_token, price, salt, start_time, end_time,
 		                   order_hash, signature, status)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
 		RETURNING id, created_at, updated_at
 	`
 
 	return r.db.Pool().QueryRow(ctx, query,
 		o.ChainID, o.CollectionAddress, o.TokenID, o.MakerAddress,
-		o.PaymentToken, o.Price, o.StartTime, o.EndTime,
+		o.PaymentToken, o.Price, o.Salt, o.StartTime, o.EndTime,
 		o.OrderHash, o.Signature, o.Status,
 	).Scan(&o.ID, &o.CreatedAt, &o.UpdatedAt)
 }
@@ -221,7 +221,7 @@ func (r *OfferRepository) CancelByMaker(ctx context.Context, makerAddress string
 func (r *OfferRepository) GetHighestByToken(ctx context.Context, chainID int, collectionAddress, tokenID string) (*model.Offer, error) {
 	query := `
 		SELECT id, chain_id, collection_address, token_id, maker_address,
-		       payment_token, price, start_time, end_time,
+		       payment_token, price, salt, start_time, end_time,
 		       order_hash, signature, status, created_at, updated_at
 		FROM offers
 		WHERE chain_id = $1
@@ -237,7 +237,7 @@ func (r *OfferRepository) GetHighestByToken(ctx context.Context, chainID int, co
 	var o model.Offer
 	err := r.db.Pool().QueryRow(ctx, query, chainID, collectionAddress, tokenID).Scan(
 		&o.ID, &o.ChainID, &o.CollectionAddress, &o.TokenID, &o.MakerAddress,
-		&o.PaymentToken, &o.Price, &o.StartTime, &o.EndTime,
+		&o.PaymentToken, &o.Price, &o.Salt, &o.StartTime, &o.EndTime,
 		&o.OrderHash, &o.Signature, &o.Status, &o.CreatedAt, &o.UpdatedAt,
 	)
 	if err != nil {

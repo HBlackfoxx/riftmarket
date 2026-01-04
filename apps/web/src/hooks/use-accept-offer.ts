@@ -6,6 +6,8 @@
 
 import { useState, useCallback } from "react";
 import { useAccount, useChainId, useWriteContract } from "wagmi";
+import { readContract } from "@wagmi/core";
+import { wagmiConfig } from "@/lib/wagmi";
 import { useMutation } from "@tanstack/react-query";
 import {
   marketplaceAbi,
@@ -58,20 +60,29 @@ export function useAcceptOffer(options?: UseAcceptOfferOptions) {
         price: BigInt(offer.price),
         startTime: BigInt(new Date(offer.startTime).getTime() / 1000),
         endTime: BigInt(new Date(offer.endTime).getTime() / 1000),
-        salt: BigInt(0), // TODO: Get salt from offer
+        salt: BigInt(offer.salt),
         orderType: OrderType.OFFER,
         tokenStandard: TokenStandard.ERC721,
       };
 
-      // Step 1: Approve NFT transfer
+      // Step 1: Check and approve NFT transfer if needed
       setStep("approving");
 
-      await writeContractAsync({
-        address: order.collection,
-        abi: erc721Abi,
-        functionName: "setApprovalForAll",
-        args: [marketplaceAddress, true],
-      });
+      const isApproved = await checkApproval(
+        order.collection,
+        order.tokenId,
+        address,
+        marketplaceAddress
+      );
+
+      if (!isApproved) {
+        await writeContractAsync({
+          address: order.collection,
+          abi: erc721Abi,
+          functionName: "setApprovalForAll",
+          args: [marketplaceAddress, true],
+        });
+      }
 
       // Step 2: Execute offer acceptance
       setStep("accepting");
@@ -140,4 +151,37 @@ export function useAcceptOffer(options?: UseAcceptOfferOptions) {
     isLoading: mutation.isPending,
     error: mutation.error,
   };
+}
+
+// Helper to check NFT approval
+async function checkApproval(
+  collection: `0x${string}`,
+  tokenId: bigint,
+  owner: `0x${string}`,
+  operator: `0x${string}`
+): Promise<boolean> {
+  try {
+    // First check if approved for all
+    const isApprovedForAll = await readContract(wagmiConfig, {
+      address: collection,
+      abi: erc721Abi,
+      functionName: "isApprovedForAll",
+      args: [owner, operator],
+    });
+
+    if (isApprovedForAll) return true;
+
+    // Then check single token approval
+    const approved = await readContract(wagmiConfig, {
+      address: collection,
+      abi: erc721Abi,
+      functionName: "getApproved",
+      args: [tokenId],
+    });
+
+    return approved?.toLowerCase() === operator.toLowerCase();
+  } catch (error) {
+    console.error("Error checking approval:", error);
+    return false;
+  }
 }

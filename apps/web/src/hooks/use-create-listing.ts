@@ -5,7 +5,9 @@
  */
 
 import { useState, useCallback } from "react";
-import { useAccount, useChainId, useSignTypedData, useReadContract, useWriteContract } from "wagmi";
+import { useAccount, useChainId, useSignTypedData, useWriteContract } from "wagmi";
+import { readContract } from "@wagmi/core";
+import { wagmiConfig } from "@/lib/wagmi";
 import { useMutation } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import {
@@ -107,6 +109,7 @@ export function useCreateListing(options?: UseCreateListingOptions) {
         takerAddress: params.taker,
         paymentToken: order.paymentToken,
         price: order.price.toString(),
+        salt: "0x" + order.salt.toString(16).padStart(64, "0"),
         startTime: Number(order.startTime),
         endTime: Number(order.endTime),
         orderHash: "0x" + "0".repeat(64), // Will be computed by API
@@ -148,9 +151,30 @@ async function checkApproval(
   owner: `0x${string}`,
   operator: `0x${string}`
 ): Promise<boolean> {
-  // This would need to be called with wagmi's readContract
-  // For now, we'll always request approval
-  return false;
+  try {
+    // First check if approved for all
+    const isApprovedForAll = await readContract(wagmiConfig, {
+      address: collection,
+      abi: erc721Abi,
+      functionName: "isApprovedForAll",
+      args: [owner, operator],
+    });
+
+    if (isApprovedForAll) return true;
+
+    // Then check single token approval
+    const approved = await readContract(wagmiConfig, {
+      address: collection,
+      abi: erc721Abi,
+      functionName: "getApproved",
+      args: [tokenId],
+    });
+
+    return approved?.toLowerCase() === operator.toLowerCase();
+  } catch (error) {
+    console.error("Error checking approval:", error);
+    return false;
+  }
 }
 
 // Convert Order to EIP-712 message format

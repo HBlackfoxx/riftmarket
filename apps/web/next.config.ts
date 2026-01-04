@@ -22,8 +22,18 @@ const nextConfig: NextConfig = {
   // Webpack configuration
   webpack: (config) => {
     config.externals.push("pino-pretty", "lokijs", "encoding");
+    // Provide fallbacks for node modules used by WalletConnect
+    config.resolve.fallback = {
+      ...config.resolve.fallback,
+      fs: false,
+      net: false,
+      tls: false,
+    };
     return config;
   },
+
+  // Suppress specific warnings
+  serverExternalPackages: ["@walletconnect/ethereum-provider"],
 };
 
 export default nextConfig;

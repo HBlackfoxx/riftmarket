@@ -85,7 +85,7 @@ export function MakeOfferModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       {/* Backdrop */}
       <div
         className="absolute inset-0 bg-background/80 backdrop-blur-sm"
@@ -93,18 +93,18 @@ export function MakeOfferModal({
       />
 
       {/* Modal */}
-      <div className="relative z-10 w-full max-w-md rounded-lg bg-card border border-border shadow-lg p-6">
+      <div className="relative z-10 w-full max-w-md overflow-hidden rounded-xl border border-border bg-card shadow-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-xl font-semibold text-foreground">Make Offer</h2>
+        <div className="flex items-center justify-between border-b border-border px-6 py-4">
+          <h2 className="text-lg font-semibold text-card-foreground">Make Offer</h2>
           <button
             onClick={onClose}
-            className="text-muted-foreground hover:text-foreground transition-colors"
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
-              width="24"
-              height="24"
+              width="18"
+              height="18"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -118,135 +118,120 @@ export function MakeOfferModal({
           </button>
         </div>
 
-        {/* Token Preview */}
-        {(tokenImage || tokenName) && (
-          <div className="flex items-center gap-4 mb-6 p-4 rounded-md bg-muted">
-            {tokenImage && (
-              <img
-                src={tokenImage}
-                alt={tokenName || "NFT"}
-                className="w-16 h-16 rounded-md object-cover"
-              />
-            )}
+        <div className="p-6">
+          {/* Token Preview */}
+          {(tokenImage || tokenName) && (
+            <div className="mb-6 flex items-center gap-4 rounded-lg border border-border bg-muted/50 p-4">
+              {tokenImage && (
+                <div className="h-16 w-16 overflow-hidden rounded-lg bg-muted">
+                  <img
+                    src={tokenImage}
+                    alt={tokenName || "NFT"}
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+              )}
+              <div>
+                <p className="font-medium text-card-foreground">
+                  {tokenName || `#${tokenId}`}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  Token ID: {tokenId.toString()}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Floor Price Reference */}
+          {floorPrice && (
+            <div className="mb-6 rounded-lg border border-border bg-muted/30 p-3">
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Floor Price</span>
+                <span className="font-medium text-card-foreground">
+                  {formatPriceWithSymbol(floorPrice)}
+                </span>
+              </div>
+            </div>
+          )}
+
+          {/* Form */}
+          <form onSubmit={handleSubmit} className="space-y-6">
+            {/* Price Input */}
             <div>
-              <p className="font-medium text-foreground">
-                {tokenName || `#${tokenId}`}
-              </p>
-              <p className="text-sm text-muted-foreground">
-                Token ID: {tokenId.toString()}
-              </p>
-            </div>
-          </div>
-        )}
-
-        {/* Floor Price Reference */}
-        {floorPrice && (
-          <div className="mb-4 p-3 rounded-md bg-muted/50 border border-border">
-            <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">Floor Price</span>
-              <span className="text-foreground">
-                {formatPriceWithSymbol(floorPrice)}
-              </span>
-            </div>
-          </div>
-        )}
-
-        {/* Form */}
-        <form onSubmit={handleSubmit} className="space-y-6">
-          {/* Price Input */}
-          <div>
-            <label
-              htmlFor="offerPrice"
-              className="block text-sm font-medium text-foreground mb-2"
-            >
-              Offer Amount
-            </label>
-            <div className="relative">
-              <input
-                id="offerPrice"
-                type="text"
-                value={price}
-                onChange={(e) => setPrice(e.target.value)}
-                placeholder="0.00"
-                className="w-full px-4 py-3 pr-20 rounded-md bg-input border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-                disabled={isLoading}
-              />
-              <span className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground">
-                WETH
-              </span>
-            </div>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Offers are made in WETH (Wrapped ETH)
-            </p>
-          </div>
-
-          {/* Duration Selection */}
-          <div>
-            <label className="block text-sm font-medium text-foreground mb-2">
-              Offer Expires In
-            </label>
-            <div className="grid grid-cols-5 gap-2">
-              {DURATION_OPTIONS.map((option) => (
-                <button
-                  key={option.days}
-                  type="button"
-                  onClick={() => setDuration(option.days)}
-                  className={`py-2 px-3 text-sm rounded-md border transition-colors ${
-                    duration === option.days
-                      ? "bg-primary text-primary-foreground border-primary"
-                      : "bg-secondary text-secondary-foreground border-border hover:border-primary"
-                  }`}
-                  disabled={isLoading}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Error */}
-          {error && (
-            <div className="p-3 rounded-md bg-destructive/10 text-destructive text-sm">
-              {error.message}
-            </div>
-          )}
-
-          {/* Step Message */}
-          {isLoading && getStepMessage() && (
-            <div className="p-3 rounded-md bg-primary/10 text-primary text-sm flex items-center gap-2">
-              <svg
-                className="animate-spin h-4 w-4"
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 24 24"
+              <label
+                htmlFor="offerPrice"
+                className="mb-2 block text-sm font-medium text-card-foreground"
               >
-                <circle
-                  className="opacity-25"
-                  cx="12"
-                  cy="12"
-                  r="10"
-                  stroke="currentColor"
-                  strokeWidth="4"
+                Offer Amount
+              </label>
+              <div className="relative">
+                <input
+                  id="offerPrice"
+                  type="text"
+                  value={price}
+                  onChange={(e) => setPrice(e.target.value)}
+                  placeholder="0.00"
+                  className="w-full rounded-lg border border-input bg-background px-4 py-3 pr-20 text-foreground placeholder:text-muted-foreground focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20"
+                  disabled={isLoading}
                 />
-                <path
-                  className="opacity-75"
-                  fill="currentColor"
-                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                />
-              </svg>
-              {getStepMessage()}
+                <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-medium text-muted-foreground">
+                  WETH
+                </span>
+              </div>
+              <p className="mt-1.5 text-xs text-muted-foreground">
+                Offers are made in WETH (Wrapped ETH)
+              </p>
             </div>
-          )}
 
-          {/* Submit Button */}
-          <button
-            type="submit"
-            disabled={!price || isLoading}
-            className="w-full py-3 px-4 rounded-md bg-primary text-primary-foreground font-medium hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-          >
-            {isLoading ? "Processing..." : "Make Offer"}
-          </button>
-        </form>
+            {/* Duration Selection */}
+            <div>
+              <label className="mb-2 block text-sm font-medium text-card-foreground">
+                Offer Expires In
+              </label>
+              <div className="grid grid-cols-5 gap-2">
+                {DURATION_OPTIONS.map((option) => (
+                  <button
+                    key={option.days}
+                    type="button"
+                    onClick={() => setDuration(option.days)}
+                    className={`rounded-lg border py-2 px-2 text-xs font-medium transition-colors ${
+                      duration === option.days
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-border bg-secondary text-secondary-foreground hover:border-primary/50 hover:bg-accent"
+                    }`}
+                    disabled={isLoading}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Error */}
+            {error && (
+              <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive">
+                {error.message}
+              </div>
+            )}
+
+            {/* Step Message */}
+            {isLoading && getStepMessage() && (
+              <div className="flex items-center gap-3 rounded-lg border border-primary/50 bg-primary/10 p-3 text-sm text-primary">
+                <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary/30 border-t-primary" />
+                {getStepMessage()}
+              </div>
+            )}
+
+            {/* Submit Button */}
+            <button
+              type="submit"
+              disabled={!price || isLoading}
+              className="w-full rounded-lg bg-primary py-3 px-4 font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {isLoading ? "Processing..." : "Make Offer"}
+            </button>
+          </form>
+        </div>
       </div>
     </div>
   );

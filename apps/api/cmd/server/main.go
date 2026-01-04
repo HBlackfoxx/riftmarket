@@ -80,7 +80,7 @@ func main() {
 	app.Use(middleware.RateLimiter(cfg.RateLimit))
 
 	// Initialize handlers
-	handlers := handler.NewHandlers(services, cfg)
+	handlers := handler.NewHandlers(services, cfg, redis, log)
 
 	// Health routes
 	app.Get("/health", handlers.Health.Check)
@@ -113,11 +113,27 @@ func main() {
 	offers.Post("/", middleware.RequireAuth(), handlers.Offer.Create)
 	offers.Delete("/:id", middleware.RequireAuth(), handlers.Offer.Cancel)
 
+	// Tokens routes
+	tokens := v1.Group("/tokens")
+	tokens.Get("/:chainId/:collection/:tokenId", handlers.Token.GetByID)
+	tokens.Get("/collection/:chainId/:collection", handlers.Token.ListByCollection)
+	tokens.Get("/owner/:address", handlers.Token.ListByOwner)
+
+	// Collections routes
+	colls := v1.Group("/collections")
+	colls.Get("/", handlers.Collection.List)
+	colls.Get("/:chainId/:address", handlers.Collection.GetByAddress)
+	colls.Get("/:chainId/:address/stats", handlers.Collection.GetStats)
+	colls.Post("/:chainId/:address/stats/refresh", handlers.Collection.RefreshStats)
+
 	// GraphQL routes
 	app.Post("/graphql", handlers.GraphQL.Handler)
 	if cfg.Environment == "development" {
 		app.Get("/graphql", handlers.GraphQL.Playground)
 	}
+
+	// WebSocket routes
+	app.Get("/ws", handlers.WebSocket.Handle)
 
 	// Start server
 	go func() {

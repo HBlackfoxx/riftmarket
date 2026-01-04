@@ -52,6 +52,35 @@ func (s *CollectionService) List(ctx context.Context, limit, offset int) ([]*mod
 	return s.repo.List(ctx, limit, offset)
 }
 
+// GetStats retrieves collection statistics
+func (s *CollectionService) GetStats(ctx context.Context, chainID int, address string) (*repository.CollectionStats, error) {
+	return s.repo.GetStats(ctx, chainID, address)
+}
+
+// UpdateStats refreshes collection statistics
+func (s *CollectionService) UpdateStats(ctx context.Context, chainID int, address string) error {
+	err := s.repo.UpdateStats(ctx, chainID, address)
+	if err != nil {
+		return err
+	}
+
+	// Invalidate cache
+	s.redis.Del(ctx, s.cacheKey(chainID, address))
+	return nil
+}
+
+// IncrementVolume increases total volume when a sale occurs
+func (s *CollectionService) IncrementVolume(ctx context.Context, chainID int, address string, amount string) error {
+	err := s.repo.IncrementVolume(ctx, chainID, address, amount)
+	if err != nil {
+		return err
+	}
+
+	// Invalidate cache
+	s.redis.Del(ctx, s.cacheKey(chainID, address))
+	return nil
+}
+
 func (s *CollectionService) cacheKey(chainID int, address string) string {
 	return "collection:" + string(rune(chainID)) + ":" + address
 }

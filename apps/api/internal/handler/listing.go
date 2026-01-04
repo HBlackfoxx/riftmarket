@@ -27,6 +27,7 @@ type CreateListingRequest struct {
 	TakerAddress      string `json:"takerAddress"` // Optional: private sale
 	PaymentToken      string `json:"paymentToken" validate:"required"`
 	Price             string `json:"price" validate:"required"`
+	Salt              string `json:"salt" validate:"required"`
 	StartTime         int64  `json:"startTime" validate:"required"`
 	EndTime           int64  `json:"endTime" validate:"required"`
 	OrderHash         string `json:"orderHash" validate:"required"`
@@ -53,7 +54,7 @@ func (h *ListingHandler) Create(c fiber.Ctx) error {
 	}
 
 	if req.ChainID == 0 || req.CollectionAddress == "" || req.TokenID == "" ||
-		req.Price == "" || req.OrderHash == "" || req.Signature == "" {
+		req.Price == "" || req.Salt == "" || req.OrderHash == "" || req.Signature == "" {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"error":   "missing_fields",
 			"message": "Required fields are missing",
@@ -68,6 +69,7 @@ func (h *ListingHandler) Create(c fiber.Ctx) error {
 		TakerAddress:      req.TakerAddress,
 		PaymentToken:      req.PaymentToken,
 		Price:             req.Price,
+		Salt:              req.Salt,
 		StartTime:         time.Unix(req.StartTime, 0),
 		EndTime:           time.Unix(req.EndTime, 0),
 		OrderHash:         req.OrderHash,

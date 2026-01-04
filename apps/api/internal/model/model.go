@@ -54,6 +54,7 @@ type Listing struct {
 	TakerAddress      sql.NullString `json:"takerAddress"`
 	PaymentToken      string         `json:"paymentToken"`
 	Price             string         `json:"price"`
+	Salt              string         `json:"salt"`
 	StartTime         time.Time      `json:"startTime"`
 	EndTime           time.Time      `json:"endTime"`
 	OrderHash         string         `json:"orderHash"`
@@ -88,6 +89,7 @@ type Offer struct {
 	MakerAddress      string         `json:"makerAddress"`
 	PaymentToken      string         `json:"paymentToken"`
 	Price             string         `json:"price"`
+	Salt              string         `json:"salt"`
 	StartTime         time.Time      `json:"startTime"`
 	EndTime           time.Time      `json:"endTime"`
 	OrderHash         string         `json:"orderHash"`

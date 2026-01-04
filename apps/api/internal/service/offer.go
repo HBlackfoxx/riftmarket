@@ -38,6 +38,7 @@ type CreateOfferInput struct {
 	MakerAddress      string
 	PaymentToken      string
 	Price             string
+	Salt              string
 	StartTime         time.Time
 	EndTime           time.Time
 	OrderHash         string
@@ -61,6 +62,7 @@ func (s *OfferService) Create(ctx context.Context, input CreateOfferInput) (*mod
 		MakerAddress:      input.MakerAddress,
 		PaymentToken:      input.PaymentToken,
 		Price:             input.Price,
+		Salt:              input.Salt,
 		StartTime:         input.StartTime,
 		EndTime:           input.EndTime,
 		OrderHash:         input.OrderHash,

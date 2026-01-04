@@ -9,11 +9,15 @@
 import { useState } from "react";
 import { useParams } from "next/navigation";
 import { useAccount, useChainId } from "wagmi";
+import { ConnectButton } from "@rainbow-me/rainbowkit";
 import { useTokenListing } from "@/hooks/use-listings";
 import { useTokenOffers, useHighestOffer } from "@/hooks/use-offers";
-import { ListingCard, CreateListingModal } from "@/components/listing";
+import { useToken } from "@/hooks/use-token";
+import { useTokenEvents } from "@/hooks/use-websocket";
+import { CreateListingModal } from "@/components/listing";
 import { BuyButton } from "@/components/buy";
 import { MakeOfferModal, OfferList } from "@/components/offer";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { formatPriceWithSymbol, truncateAddress } from "@/lib/format";
 
 export default function NFTDetailPage() {
@@ -29,6 +33,7 @@ export default function NFTDetailPage() {
   const [activeTab, setActiveTab] = useState<"offers" | "activity">("offers");
 
   // Fetch data
+  const { data: token, isLoading: tokenLoading } = useToken(chainId, address, tokenId);
   const { data: listing, isLoading: listingLoading } = useTokenListing(
     chainId,
     address,
@@ -41,13 +46,16 @@ export default function NFTDetailPage() {
   );
   const { data: highestOffer } = useHighestOffer(chainId, address, tokenId);
 
-  // Mock data for now (would come from API/indexer)
+  // Real-time updates via WebSocket
+  useTokenEvents(chainId, address, tokenId);
+
+  // Token data from API or fallback to basic info
   const tokenData = {
-    name: `NFT #${tokenId}`,
-    image: "/placeholder-nft.png",
-    collection: "Collection Name",
-    owner: "0x1234...5678",
-    description: "This is a placeholder NFT description.",
+    name: token?.name || `NFT #${tokenId}`,
+    image: token?.imageUrl || "/placeholder-nft.png",
+    collection: token?.collectionAddress ? truncateAddress(token.collectionAddress) : "Collection",
+    owner: token?.ownerAddress || "",
+    description: token?.description || "No description available.",
   };
 
   const isOwner = userAddress?.toLowerCase() === tokenData.owner?.toLowerCase();
@@ -55,77 +63,198 @@ export default function NFTDetailPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="container mx-auto px-4 py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      {/* Header */}
+      <header className="sticky top-0 z-50 border-b border-border bg-background/80 backdrop-blur-lg">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4">
+          <div className="flex items-center gap-2">
+            <a href="/" className="flex items-center gap-2">
+              <div className="h-8 w-8 rounded-lg bg-primary" />
+              <span className="text-xl font-bold text-foreground">Riftmarket</span>
+            </a>
+          </div>
+          <nav className="hidden items-center gap-6 md:flex">
+            <a
+              href="/explore"
+              className="text-muted-foreground transition-colors hover:text-foreground"
+            >
+              Explore
+            </a>
+            <a
+              href="/collections"
+              className="text-muted-foreground transition-colors hover:text-foreground"
+            >
+              Collections
+            </a>
+          </nav>
+          <div className="flex items-center gap-3">
+            <ThemeToggle />
+            <ConnectButton />
+          </div>
+        </div>
+      </header>
+
+      {/* Breadcrumb */}
+      <div className="border-b border-border bg-muted/30">
+        <div className="mx-auto max-w-7xl px-4 py-3">
+          <nav className="flex items-center gap-2 text-sm">
+            <a href="/" className="text-muted-foreground hover:text-foreground">
+              Home
+            </a>
+            <span className="text-muted-foreground">/</span>
+            <a href="/collections" className="text-muted-foreground hover:text-foreground">
+              Collections
+            </a>
+            <span className="text-muted-foreground">/</span>
+            <span className="text-foreground">{tokenData.collection}</span>
+          </nav>
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <div className="mx-auto max-w-7xl px-4 py-8">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
           {/* Left Column - Image */}
-          <div>
-            <div className="aspect-square rounded-lg bg-muted overflow-hidden border border-border">
-              <img
-                src={tokenData.image}
-                alt={tokenData.name}
-                className="w-full h-full object-cover"
-              />
+          <div className="space-y-6">
+            {/* NFT Image */}
+            <div className="overflow-hidden rounded-xl border border-border bg-card shadow-lg">
+              <div className="aspect-square bg-muted">
+                <img
+                  src={tokenData.image}
+                  alt={tokenData.name}
+                  className="h-full w-full object-cover"
+                />
+              </div>
             </div>
 
-            {/* Description */}
-            <div className="mt-6 p-4 rounded-lg bg-card border border-border">
-              <h3 className="font-semibold text-foreground mb-2">Description</h3>
-              <p className="text-muted-foreground text-sm">
+            {/* Description Card */}
+            <div className="rounded-xl border border-border bg-card p-6 shadow-sm">
+              <h3 className="mb-3 flex items-center gap-2 font-semibold text-card-foreground">
+                <svg
+                  className="h-5 w-5 text-muted-foreground"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M4 6h16M4 12h16M4 18h7"
+                  />
+                </svg>
+                Description
+              </h3>
+              <p className="text-sm leading-relaxed text-muted-foreground">
                 {tokenData.description}
               </p>
             </div>
+
+            {/* Details Card */}
+            <div className="rounded-xl border border-border bg-card p-6 shadow-sm">
+              <h3 className="mb-4 flex items-center gap-2 font-semibold text-card-foreground">
+                <svg
+                  className="h-5 w-5 text-muted-foreground"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                  />
+                </svg>
+                Details
+              </h3>
+              <div className="space-y-3 text-sm">
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">Contract Address</span>
+                  <a
+                    href={`https://etherscan.io/address/${address}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-mono text-primary hover:underline"
+                  >
+                    {truncateAddress(address)}
+                  </a>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">Token ID</span>
+                  <span className="font-mono text-foreground">{tokenId}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">Token Standard</span>
+                  <span className="rounded-md bg-secondary px-2 py-0.5 text-secondary-foreground">
+                    ERC-721
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">Chain</span>
+                  <span className="flex items-center gap-1.5 text-foreground">
+                    <span className="h-2 w-2 rounded-full bg-primary" />
+                    Ethereum
+                  </span>
+                </div>
+              </div>
+            </div>
           </div>
 
-          {/* Right Column - Details */}
+          {/* Right Column - Details & Actions */}
           <div className="space-y-6">
-            {/* Header */}
+            {/* Header Info */}
             <div>
-              <p className="text-sm text-muted-foreground mb-1">
+              <a
+                href={`/collection/${address}`}
+                className="mb-1 inline-flex items-center gap-1 text-sm text-primary hover:underline"
+              >
                 {tokenData.collection}
-              </p>
-              <h1 className="text-3xl font-bold text-foreground">
-                {tokenData.name}
-              </h1>
-              <p className="text-sm text-muted-foreground mt-2">
+                <svg className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M9 5l7 7-7 7"
+                  />
+                </svg>
+              </a>
+              <h1 className="text-3xl font-bold text-foreground">{tokenData.name}</h1>
+              <p className="mt-2 text-sm text-muted-foreground">
                 Owned by{" "}
-                <span className="text-primary font-mono">
+                <a href={`/${tokenData.owner}`} className="font-mono text-primary hover:underline">
                   {truncateAddress(tokenData.owner)}
-                </span>
+                </a>
               </p>
             </div>
 
-            {/* Price / Listing Section */}
-            <div className="p-6 rounded-lg bg-card border border-border">
+            {/* Price / Listing Card */}
+            <div className="rounded-xl border border-border bg-card p-6 shadow-lg">
               {listingLoading ? (
-                <div className="h-24 flex items-center justify-center">
-                  <div className="animate-pulse text-muted-foreground">
-                    Loading...
-                  </div>
+                <div className="flex h-32 items-center justify-center">
+                  <div className="h-6 w-6 animate-spin rounded-full border-2 border-muted-foreground border-t-primary" />
                 </div>
               ) : isListed && listing ? (
                 <>
-                  <p className="text-sm text-muted-foreground mb-1">
-                    Current Price
-                  </p>
-                  <p className="text-3xl font-bold text-primary mb-4">
-                    {formatPriceWithSymbol(listing.price)}
-                  </p>
+                  <p className="mb-1 text-sm text-muted-foreground">Current Price</p>
+                  <div className="mb-4 flex items-baseline gap-2">
+                    <span className="text-3xl font-bold text-foreground">
+                      {formatPriceWithSymbol(listing.price)}
+                    </span>
+                  </div>
                   <div className="flex gap-3">
                     {!isOwner && (
                       <>
                         <BuyButton listing={listing} className="flex-1" />
                         <button
                           onClick={() => setShowOfferModal(true)}
-                          className="flex-1 py-3 px-4 rounded-md border border-border text-foreground font-medium hover:bg-accent transition-colors"
+                          className="flex-1 rounded-lg border border-border bg-secondary py-3 px-4 font-medium text-secondary-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
                         >
                           Make Offer
                         </button>
                       </>
                     )}
                     {isOwner && (
-                      <button
-                        className="flex-1 py-3 px-4 rounded-md border border-border text-foreground font-medium hover:bg-accent transition-colors"
-                      >
+                      <button className="flex-1 rounded-lg border border-destructive/50 bg-destructive/10 py-3 px-4 font-medium text-destructive transition-colors hover:bg-destructive/20">
                         Cancel Listing
                       </button>
                     )}
@@ -133,30 +262,29 @@ export default function NFTDetailPage() {
                 </>
               ) : (
                 <>
-                  <p className="text-sm text-muted-foreground mb-2">
-                    Not listed
-                  </p>
-                  {highestOffer && (
-                    <p className="text-lg text-foreground mb-4">
-                      Best Offer:{" "}
-                      <span className="text-primary font-bold">
-                        {formatPriceWithSymbol(highestOffer.price, "WETH")}
-                      </span>
-                    </p>
-                  )}
+                  <div className="mb-4">
+                    <p className="mb-2 text-sm text-muted-foreground">Not listed for sale</p>
+                    {highestOffer && (
+                      <div className="flex items-baseline gap-2">
+                        <span className="text-sm text-muted-foreground">Best Offer:</span>
+                        <span className="text-xl font-bold text-primary">
+                          {formatPriceWithSymbol(highestOffer.price, "WETH")}
+                        </span>
+                      </div>
+                    )}
+                  </div>
                   <div className="flex gap-3">
-                    {isOwner && (
+                    {isOwner ? (
                       <button
                         onClick={() => setShowListingModal(true)}
-                        className="flex-1 py-3 px-4 rounded-md bg-primary text-primary-foreground font-medium hover:bg-primary/90 transition-colors"
+                        className="flex-1 rounded-lg bg-primary py-3 px-4 font-medium text-primary-foreground transition-colors hover:bg-primary/90"
                       >
                         List for Sale
                       </button>
-                    )}
-                    {!isOwner && (
+                    ) : (
                       <button
                         onClick={() => setShowOfferModal(true)}
-                        className="flex-1 py-3 px-4 rounded-md bg-primary text-primary-foreground font-medium hover:bg-primary/90 transition-colors"
+                        className="flex-1 rounded-lg bg-primary py-3 px-4 font-medium text-primary-foreground transition-colors hover:bg-primary/90"
                       >
                         Make Offer
                       </button>
@@ -167,82 +295,61 @@ export default function NFTDetailPage() {
             </div>
 
             {/* Tabs */}
-            <div className="border-b border-border">
-              <div className="flex gap-6">
-                <button
-                  onClick={() => setActiveTab("offers")}
-                  className={`pb-3 text-sm font-medium transition-colors ${
-                    activeTab === "offers"
-                      ? "text-primary border-b-2 border-primary"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  Offers
-                </button>
-                <button
-                  onClick={() => setActiveTab("activity")}
-                  className={`pb-3 text-sm font-medium transition-colors ${
-                    activeTab === "activity"
-                      ? "text-primary border-b-2 border-primary"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  Activity
-                </button>
+            <div className="rounded-xl border border-border bg-card shadow-sm">
+              <div className="border-b border-border">
+                <div className="flex">
+                  <button
+                    onClick={() => setActiveTab("offers")}
+                    className={`relative flex-1 px-4 py-3 text-sm font-medium transition-colors ${
+                      activeTab === "offers"
+                        ? "text-foreground"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    Offers
+                    {activeTab === "offers" && (
+                      <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" />
+                    )}
+                  </button>
+                  <button
+                    onClick={() => setActiveTab("activity")}
+                    className={`relative flex-1 px-4 py-3 text-sm font-medium transition-colors ${
+                      activeTab === "activity"
+                        ? "text-foreground"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    Activity
+                    {activeTab === "activity" && (
+                      <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" />
+                    )}
+                  </button>
+                </div>
               </div>
-            </div>
 
-            {/* Tab Content */}
-            <div>
-              {activeTab === "offers" && (
-                <div>
-                  {offersLoading ? (
-                    <div className="h-32 flex items-center justify-center">
-                      <div className="animate-pulse text-muted-foreground">
-                        Loading offers...
+              {/* Tab Content */}
+              <div className="p-4">
+                {activeTab === "offers" && (
+                  <div>
+                    {offersLoading ? (
+                      <div className="flex h-32 items-center justify-center">
+                        <div className="h-6 w-6 animate-spin rounded-full border-2 border-muted-foreground border-t-primary" />
                       </div>
-                    </div>
-                  ) : (
-                    <OfferList
-                      offers={offersData?.offers || []}
-                      isOwner={isOwner}
-                      currentUserAddress={userAddress}
-                    />
-                  )}
-                </div>
-              )}
+                    ) : (
+                      <OfferList
+                        offers={offersData?.offers || []}
+                        isOwner={isOwner}
+                        currentUserAddress={userAddress}
+                      />
+                    )}
+                  </div>
+                )}
 
-              {activeTab === "activity" && (
-                <div className="p-6 rounded-lg bg-muted/50 border border-border text-center">
-                  <p className="text-muted-foreground">
-                    Activity history coming soon
-                  </p>
-                </div>
-              )}
-            </div>
-
-            {/* Token Details */}
-            <div className="p-4 rounded-lg bg-card border border-border">
-              <h3 className="font-semibold text-foreground mb-3">Details</h3>
-              <div className="space-y-2 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Contract Address</span>
-                  <span className="text-foreground font-mono">
-                    {truncateAddress(address)}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Token ID</span>
-                  <span className="text-foreground">{tokenId}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Token Standard</span>
-                  <span className="text-foreground">ERC-721</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Chain</span>
-                  <span className="text-foreground">Ethereum</span>
-                </div>
+                {activeTab === "activity" && (
+                  <div className="flex h-32 items-center justify-center rounded-lg bg-muted/50">
+                    <p className="text-sm text-muted-foreground">Activity history coming soon</p>
+                  </div>
+                )}
               </div>
             </div>
           </div>

@@ -98,6 +98,7 @@ export function useCreateOffer(options?: UseCreateOfferOptions) {
         tokenId: params.tokenId.toString(),
         paymentToken: order.paymentToken,
         price: order.price.toString(),
+        salt: "0x" + order.salt.toString(16).padStart(64, "0"),
         startTime: Number(order.startTime),
         endTime: Number(order.endTime),
         orderHash: "0x" + "0".repeat(64), // Will be computed by API

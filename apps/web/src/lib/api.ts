@@ -91,6 +91,7 @@ export interface Listing {
   takerAddress: string | null;
   paymentToken: string;
   price: string;
+  salt: string;
   startTime: string;
   endTime: string;
   orderHash: string;
@@ -107,6 +108,7 @@ export interface CreateListingParams {
   takerAddress?: string;
   paymentToken: string;
   price: string;
+  salt: string;
   startTime: number;
   endTime: number;
   orderHash: string;
@@ -153,6 +155,7 @@ export interface Offer {
   makerAddress: string;
   paymentToken: string;
   price: string;
+  salt: string;
   startTime: string;
   endTime: string;
   orderHash: string;
@@ -168,6 +171,7 @@ export interface CreateOfferParams {
   tokenId?: string;
   paymentToken: string;
   price: string;
+  salt: string;
   startTime: number;
   endTime: number;
   orderHash: string;
@@ -246,6 +250,100 @@ export const auth = {
 };
 
 // ============================================================================
+// Tokens API
+// ============================================================================
+
+export interface Token {
+  id: string;
+  chainId: number;
+  collectionAddress: string;
+  tokenId: string;
+  ownerAddress: string;
+  name: string | null;
+  description: string | null;
+  imageUrl: string | null;
+  animationUrl: string | null;
+  metadataUri: string | null;
+  rarityRank: number | null;
+  rarityScore: number | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export const tokens = {
+  get: (chainId: number, collection: string, tokenId: string) =>
+    apiFetch<Token>(`/tokens/${chainId}/${collection}/${tokenId}`),
+
+  listByCollection: (
+    chainId: number,
+    collection: string,
+    params?: { limit?: number; offset?: number }
+  ) =>
+    apiFetch<{ tokens: Token[]; limit: number; offset: number }>(
+      `/tokens/collection/${chainId}/${collection}`,
+      { params }
+    ),
+
+  listByOwner: (address: string, params?: { limit?: number; offset?: number }) =>
+    apiFetch<{ tokens: Token[]; limit: number; offset: number }>(
+      `/tokens/owner/${address}`,
+      { params }
+    ),
+};
+
+// ============================================================================
+// Collections API
+// ============================================================================
+
+export interface Collection {
+  id: string;
+  chainId: number;
+  address: string;
+  name: string;
+  symbol: string | null;
+  description: string | null;
+  imageUrl: string | null;
+  bannerUrl: string | null;
+  externalUrl: string | null;
+  ownerAddress: string | null;
+  isVerified: boolean;
+  floorPrice: string | null;
+  totalVolume: string | null;
+  ownerCount: number | null;
+  tokenCount: number | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CollectionStats {
+  floorPrice: string;
+  totalVolume: string;
+  ownerCount: number;
+  tokenCount: number;
+  activeListings: number;
+}
+
+export const collections = {
+  get: (chainId: number, address: string) =>
+    apiFetch<Collection>(`/collections/${chainId}/${address}`),
+
+  list: (params?: { limit?: number; offset?: number }) =>
+    apiFetch<{ collections: Collection[]; limit: number; offset: number }>(
+      "/collections",
+      { params }
+    ),
+
+  getStats: (chainId: number, address: string) =>
+    apiFetch<CollectionStats>(`/collections/${chainId}/${address}/stats`),
+
+  refreshStats: (chainId: number, address: string) =>
+    apiFetch<{ success: boolean; message: string }>(
+      `/collections/${chainId}/${address}/stats/refresh`,
+      { method: "POST" }
+    ),
+};
+
+// ============================================================================
 // Export
 // ============================================================================
 
@@ -253,6 +351,8 @@ export const api = {
   listings,
   offers,
   auth,
+  tokens,
+  collections,
 };
 
 export { ApiError };

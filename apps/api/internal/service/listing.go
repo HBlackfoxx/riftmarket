@@ -39,6 +39,7 @@ type CreateListingInput struct {
 	TakerAddress      string
 	PaymentToken      string
 	Price             string
+	Salt              string
 	StartTime         time.Time
 	EndTime           time.Time
 	OrderHash         string
@@ -72,6 +73,7 @@ func (s *ListingService) Create(ctx context.Context, input CreateListingInput) (
 		MakerAddress:      input.MakerAddress,
 		PaymentToken:      input.PaymentToken,
 		Price:             input.Price,
+		Salt:              input.Salt,
 		StartTime:         input.StartTime,
 		EndTime:           input.EndTime,
 		OrderHash:         input.OrderHash,

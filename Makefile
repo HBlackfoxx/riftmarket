@@ -65,7 +65,10 @@ endif
 # =============================================================================
 dev: docker-up ## Start all development services
 	@echo "Starting development servers..."
-	@make -j3 dev-api dev-web dev-indexer
+	pnpm exec concurrently --kill-others --names "api,web,idx" --prefix-colors "blue,magenta,cyan" \
+		"cd apps/api && go run cmd/server/main.go" \
+		"pnpm --filter @riftmarket/web dev" \
+		"pnpm --filter @riftmarket/indexer dev"
 
 dev-api: ## Start Go API server
 	cd apps/api && go run cmd/server/main.go

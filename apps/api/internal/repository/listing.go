@@ -21,7 +21,7 @@ func NewListingRepository(db *database.Postgres) *ListingRepository {
 func (r *ListingRepository) GetByID(ctx context.Context, id string) (*model.Listing, error) {
 	query := `
 		SELECT id, chain_id, collection_address, token_id, maker_address,
-		       taker_address, payment_token, price, start_time, end_time,
+		       taker_address, payment_token, price, salt, start_time, end_time,
 		       order_hash, signature, status, created_at, updated_at
 		FROM listings
 		WHERE id = $1
@@ -30,7 +30,7 @@ func (r *ListingRepository) GetByID(ctx context.Context, id string) (*model.List
 	var l model.Listing
 	err := r.db.Pool().QueryRow(ctx, query, id).Scan(
 		&l.ID, &l.ChainID, &l.CollectionAddress, &l.TokenID, &l.MakerAddress,
-		&l.TakerAddress, &l.PaymentToken, &l.Price, &l.StartTime, &l.EndTime,
+		&l.TakerAddress, &l.PaymentToken, &l.Price, &l.Salt, &l.StartTime, &l.EndTime,
 		&l.OrderHash, &l.Signature, &l.Status, &l.CreatedAt, &l.UpdatedAt,
 	)
 	if err != nil {
@@ -44,7 +44,7 @@ func (r *ListingRepository) GetByID(ctx context.Context, id string) (*model.List
 func (r *ListingRepository) GetActiveByToken(ctx context.Context, chainID int, collectionAddress, tokenID string) (*model.Listing, error) {
 	query := `
 		SELECT id, chain_id, collection_address, token_id, maker_address,
-		       taker_address, payment_token, price, start_time, end_time,
+		       taker_address, payment_token, price, salt, start_time, end_time,
 		       order_hash, signature, status, created_at, updated_at
 		FROM listings
 		WHERE chain_id = $1
@@ -60,7 +60,7 @@ func (r *ListingRepository) GetActiveByToken(ctx context.Context, chainID int, c
 	var l model.Listing
 	err := r.db.Pool().QueryRow(ctx, query, chainID, collectionAddress, tokenID).Scan(
 		&l.ID, &l.ChainID, &l.CollectionAddress, &l.TokenID, &l.MakerAddress,
-		&l.TakerAddress, &l.PaymentToken, &l.Price, &l.StartTime, &l.EndTime,
+		&l.TakerAddress, &l.PaymentToken, &l.Price, &l.Salt, &l.StartTime, &l.EndTime,
 		&l.OrderHash, &l.Signature, &l.Status, &l.CreatedAt, &l.UpdatedAt,
 	)
 	if err != nil {
@@ -74,7 +74,7 @@ func (r *ListingRepository) GetActiveByToken(ctx context.Context, chainID int, c
 func (r *ListingRepository) ListByCollection(ctx context.Context, chainID int, collectionAddress string, limit, offset int) ([]*model.Listing, error) {
 	query := `
 		SELECT id, chain_id, collection_address, token_id, maker_address,
-		       taker_address, payment_token, price, start_time, end_time,
+		       taker_address, payment_token, price, salt, start_time, end_time,
 		       order_hash, signature, status, created_at, updated_at
 		FROM listings
 		WHERE chain_id = $1
@@ -97,7 +97,7 @@ func (r *ListingRepository) ListByCollection(ctx context.Context, chainID int, c
 		var l model.Listing
 		err := rows.Scan(
 			&l.ID, &l.ChainID, &l.CollectionAddress, &l.TokenID, &l.MakerAddress,
-			&l.TakerAddress, &l.PaymentToken, &l.Price, &l.StartTime, &l.EndTime,
+			&l.TakerAddress, &l.PaymentToken, &l.Price, &l.Salt, &l.StartTime, &l.EndTime,
 			&l.OrderHash, &l.Signature, &l.Status, &l.CreatedAt, &l.UpdatedAt,
 		)
 		if err != nil {
@@ -113,15 +113,15 @@ func (r *ListingRepository) ListByCollection(ctx context.Context, chainID int, c
 func (r *ListingRepository) Create(ctx context.Context, l *model.Listing) error {
 	query := `
 		INSERT INTO listings (chain_id, collection_address, token_id, maker_address,
-		                     taker_address, payment_token, price, start_time, end_time,
+		                     taker_address, payment_token, price, salt, start_time, end_time,
 		                     order_hash, signature, status)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
 		RETURNING id, created_at, updated_at
 	`
 
 	return r.db.Pool().QueryRow(ctx, query,
 		l.ChainID, l.CollectionAddress, l.TokenID, l.MakerAddress,
-		l.TakerAddress, l.PaymentToken, l.Price, l.StartTime, l.EndTime,
+		l.TakerAddress, l.PaymentToken, l.Price, l.Salt, l.StartTime, l.EndTime,
 		l.OrderHash, l.Signature, l.Status,
 	).Scan(&l.ID, &l.CreatedAt, &l.UpdatedAt)
 }
