@@ -17,5 +17,8 @@ export * from "./use-buy";
 export * from "./use-create-offer";
 export * from "./use-accept-offer";
 
+// Bridge hooks
+export * from "./use-bridge";
+
 // Real-time hooks
 export * from "./use-websocket";

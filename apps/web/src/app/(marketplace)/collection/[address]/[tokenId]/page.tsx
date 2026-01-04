@@ -18,8 +18,10 @@ import { useTokenEvents } from "@/hooks/use-websocket";
 import { CreateListingModal } from "@/components/listing";
 import { BuyButton } from "@/components/buy";
 import { MakeOfferModal, OfferList } from "@/components/offer";
+import { BridgeModal } from "@/components/bridge";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { formatPriceWithSymbol, truncateAddress } from "@/lib/format";
+import { isFeatureEnabled } from "@/../../config/features";
 
 export default function NFTDetailPage() {
   const params = useParams();
@@ -31,7 +33,10 @@ export default function NFTDetailPage() {
 
   const [showListingModal, setShowListingModal] = useState(false);
   const [showOfferModal, setShowOfferModal] = useState(false);
+  const [showBridgeModal, setShowBridgeModal] = useState(false);
   const [activeTab, setActiveTab] = useState<"offers" | "activity">("offers");
+
+  const bridgingEnabled = isFeatureEnabled("bridging");
 
   // Fetch data
   const { data: token, isLoading: tokenLoading } = useToken(chainId, address, tokenId);
@@ -87,6 +92,14 @@ export default function NFTDetailPage() {
             >
               Collections
             </a>
+            {bridgingEnabled && (
+              <a
+                href="/bridge"
+                className="text-muted-foreground transition-colors hover:text-foreground"
+              >
+                Bridge
+              </a>
+            )}
             <a
               href="/my-nfts"
               className="text-muted-foreground transition-colors hover:text-foreground"
@@ -299,9 +312,19 @@ export default function NFTDetailPage() {
                       </>
                     )}
                     {isOwner && (
-                      <button className="flex-1 rounded-lg border border-destructive/50 bg-destructive/10 py-3 px-4 font-medium text-destructive transition-colors hover:bg-destructive/20">
-                        Cancel Listing
-                      </button>
+                      <>
+                        <button className="flex-1 rounded-lg border border-destructive/50 bg-destructive/10 py-3 px-4 font-medium text-destructive transition-colors hover:bg-destructive/20">
+                          Cancel Listing
+                        </button>
+                        {bridgingEnabled && (
+                          <button
+                            onClick={() => setShowBridgeModal(true)}
+                            className="flex-1 rounded-lg border border-border bg-secondary py-3 px-4 font-medium text-secondary-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+                          >
+                            Bridge
+                          </button>
+                        )}
+                      </>
                     )}
                   </div>
                 </>
@@ -320,12 +343,22 @@ export default function NFTDetailPage() {
                   </div>
                   <div className="flex gap-3">
                     {isOwner ? (
-                      <button
-                        onClick={() => setShowListingModal(true)}
-                        className="flex-1 rounded-lg bg-primary py-3 px-4 font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-                      >
-                        List for Sale
-                      </button>
+                      <>
+                        <button
+                          onClick={() => setShowListingModal(true)}
+                          className="flex-1 rounded-lg bg-primary py-3 px-4 font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+                        >
+                          List for Sale
+                        </button>
+                        {bridgingEnabled && (
+                          <button
+                            onClick={() => setShowBridgeModal(true)}
+                            className="flex-1 rounded-lg border border-border bg-secondary py-3 px-4 font-medium text-secondary-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+                          >
+                            Bridge
+                          </button>
+                        )}
+                      </>
                     ) : (
                       <button
                         onClick={() => setShowOfferModal(true)}
@@ -419,6 +452,17 @@ export default function NFTDetailPage() {
         tokenName={tokenData.name}
         tokenImage={tokenData.image}
       />
+
+      {bridgingEnabled && (
+        <BridgeModal
+          isOpen={showBridgeModal}
+          onClose={() => setShowBridgeModal(false)}
+          collectionAddress={address as `0x${string}`}
+          tokenId={tokenId}
+          tokenName={tokenData.name}
+          tokenImage={tokenData.image}
+        />
+      )}
     </div>
   );
 }

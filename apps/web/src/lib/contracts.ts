@@ -470,3 +470,160 @@ export function buildOfferOrder(params: {
     tokenStandard: params.tokenStandard ?? TokenStandard.ERC721,
   };
 }
+
+// ============================================================================
+// Bridge Contract ABI
+// ============================================================================
+
+export const bridgeAbi = [
+  {
+    type: "function",
+    name: "bridge",
+    inputs: [
+      {
+        name: "params",
+        type: "tuple",
+        components: [
+          { name: "dstEid", type: "uint32" },
+          { name: "collection", type: "address" },
+          { name: "tokenId", type: "uint256" },
+          { name: "receiver", type: "address" },
+          { name: "minGas", type: "uint128" },
+          { name: "extraOptions", type: "bytes" },
+        ],
+      },
+    ],
+    outputs: [{ name: "guid", type: "bytes32" }],
+    stateMutability: "payable",
+  },
+  {
+    type: "function",
+    name: "bridgeBack",
+    inputs: [
+      {
+        name: "params",
+        type: "tuple",
+        components: [
+          { name: "dstEid", type: "uint32" },
+          { name: "collection", type: "address" },
+          { name: "tokenId", type: "uint256" },
+          { name: "receiver", type: "address" },
+          { name: "minGas", type: "uint128" },
+          { name: "extraOptions", type: "bytes" },
+        ],
+      },
+    ],
+    outputs: [{ name: "guid", type: "bytes32" }],
+    stateMutability: "payable",
+  },
+  {
+    type: "function",
+    name: "quoteBridge",
+    inputs: [
+      {
+        name: "params",
+        type: "tuple",
+        components: [
+          { name: "dstEid", type: "uint32" },
+          { name: "collection", type: "address" },
+          { name: "tokenId", type: "uint256" },
+          { name: "receiver", type: "address" },
+          { name: "minGas", type: "uint128" },
+          { name: "extraOptions", type: "bytes" },
+        ],
+      },
+    ],
+    outputs: [
+      { name: "nativeFee", type: "uint256" },
+      { name: "lzTokenFee", type: "uint256" },
+    ],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
+    name: "lockedTokens",
+    inputs: [
+      { name: "collection", type: "address" },
+      { name: "tokenId", type: "uint256" },
+    ],
+    outputs: [
+      { name: "originalOwner", type: "address" },
+      { name: "dstEid", type: "uint32" },
+      { name: "lockedAt", type: "uint64" },
+    ],
+    stateMutability: "view",
+  },
+  {
+    type: "event",
+    name: "NFTLocked",
+    inputs: [
+      { name: "collection", type: "address", indexed: true },
+      { name: "tokenId", type: "uint256", indexed: true },
+      { name: "owner", type: "address", indexed: true },
+      { name: "dstEid", type: "uint32", indexed: false },
+      { name: "receiver", type: "address", indexed: false },
+      { name: "guid", type: "bytes32", indexed: false },
+    ],
+  },
+  {
+    type: "event",
+    name: "NFTUnlocked",
+    inputs: [
+      { name: "collection", type: "address", indexed: true },
+      { name: "tokenId", type: "uint256", indexed: true },
+      { name: "owner", type: "address", indexed: true },
+      { name: "srcEid", type: "uint32", indexed: false },
+    ],
+  },
+] as const;
+
+// ============================================================================
+// Bridge Utility Functions
+// ============================================================================
+
+/**
+ * Get bridge address for a chain
+ */
+export function getBridgeAddress(chainId: number): `0x${string}` | null {
+  const config = getChainConfig(chainId);
+  return config?.contracts.bridge ?? null;
+}
+
+/**
+ * Get LayerZero endpoint ID for a chain
+ */
+export function getLayerZeroEndpointId(chainId: number): number | null {
+  const config = getChainConfig(chainId);
+  return config?.layerZero.endpointId ?? null;
+}
+
+/**
+ * Build bridge params for contract call
+ */
+export function buildBridgeParams(params: {
+  destChainId: number;
+  collection: `0x${string}`;
+  tokenId: bigint;
+  receiver: `0x${string}`;
+  minGas?: bigint;
+  extraOptions?: `0x${string}`;
+}): {
+  dstEid: number;
+  collection: `0x${string}`;
+  tokenId: bigint;
+  receiver: `0x${string}`;
+  minGas: bigint;
+  extraOptions: `0x${string}`;
+} | null {
+  const dstEid = getLayerZeroEndpointId(params.destChainId);
+  if (!dstEid) return null;
+
+  return {
+    dstEid,
+    collection: params.collection,
+    tokenId: params.tokenId,
+    receiver: params.receiver,
+    minGas: params.minGas ?? BigInt(200000), // Default gas for receiving
+    extraOptions: params.extraOptions ?? "0x",
+  };
+}

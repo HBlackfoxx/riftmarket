@@ -194,63 +194,64 @@ User on Ethereum                    User on Base
 
 ### Frontend - API & Hooks
 
-- [ ] Add bridge API to `lib/api.ts`
-  ```typescript
-  export const bridge = {
-    estimateGas: (params) => apiFetch('/bridge/estimate', { method: 'POST', body: params }),
-    initiateTransfer: (params) => apiFetch('/bridge/transfer', { method: 'POST', body: params }),
-    getTransfer: (id) => apiFetch(`/bridge/transfer/${id}`),
-    getTransfers: (address) => apiFetch(`/bridge/transfers/${address}`),
-  };
-  ```
+- [x] Add bridge API to `lib/api.ts`
+  - Bridge types: BridgeTransfer, BridgeFeeEstimate, BridgeDestination, TransferStatus
+  - API methods: estimateFee, initiateTransfer, getTransfer, getTransferStatus, getTransfers, getDestinations
 
-- [ ] Create `hooks/use-bridge.ts`
-  - `useEstimateBridgeFee()`
-  - `useBridgeTransfer()` - mutation
-  - `useTransferStatus(id)`
-  - `useUserTransfers(address)`
-
-- [ ] Create `hooks/use-bridge-contract.ts`
+- [x] Create `hooks/use-bridge.ts`
+  - `useEstimateBridgeFee()` - Query hook for fee estimation
+  - `useBridgeNFT()` - Mutation hook for executing bridge transactions
+  - `useTransferStatus()` - Query hook with auto-polling
+  - `useUserTransfers()` - Query hook for user's transfers
   - `useBridgeApproval()` - Check/set NFT approval for bridge
-  - `useSendNFT()` - Call bridge contract
+  - `useBridgeDestinations()` - Query hook for supported destinations
+
+- [x] Add bridge contract ABI and utilities to `lib/contracts.ts`
+  - `bridgeAbi` - Bridge contract ABI
+  - `getBridgeAddress()` - Get bridge address for chain
+  - `getLayerZeroEndpointId()` - Get LZ endpoint ID for chain
+  - `buildBridgeParams()` - Build params for contract call
 
 ### Frontend - Components
 
-- [ ] Create `components/bridge/chain-selector.tsx`
-  - Source chain display (current chain)
-  - Destination chain dropdown
-  - Visual chain logos/names
+- [x] Create `components/bridge/chain-selector.tsx`
+  - Source chain display (ChainBadge component)
+  - Destination chain dropdown (ChainSelector component)
+  - Visual chain colors and names
 
-- [ ] Create `components/bridge/bridge-modal.tsx`
+- [x] Create `components/bridge/bridge-modal.tsx`
   - Select destination chain
-  - Show gas estimate
+  - Show gas estimate from API
+  - Custom receiver address option
   - Confirm bridge transaction
-  - Loading states
+  - Loading states and step progress
+  - Success state with transfer tracking link
 
-- [ ] Create `components/bridge/transfer-status.tsx`
-  - Progress indicator (pending -> sent -> delivered -> completed)
-  - Source tx link
-  - Destination tx link (when available)
-  - Estimated time
-
-- [ ] Create `components/bridge/transfer-history.tsx`
-  - List of user's bridge transfers
+- [x] Create `components/bridge/transfer-status.tsx`
+  - Progress indicator (Initiated -> Sent -> Confirming -> Delivered)
+  - Source and destination tx links
   - Status badges
-  - Links to explorers
+  - TransferHistoryItem component for list view
+
+- [x] Create `components/bridge/index.ts`
+  - Re-exports all bridge components
 
 ### Frontend - Pages
 
-- [ ] Update `collection/[address]/[tokenId]/page.tsx`
-  - Add "Bridge" button next to "Sell" button
+- [x] Update `collection/[address]/[tokenId]/page.tsx`
+  - Add "Bridge" button for owners (both listed and unlisted)
   - Opens bridge modal
+  - Feature flag controlled
 
-- [ ] Create `app/(marketplace)/bridge/page.tsx`
-  - Bridge transfer history
+- [x] Create `app/(marketplace)/bridge/page.tsx`
+  - Single transfer detail view with status tracking
+  - Bridge transfer history for connected wallet
   - Pending transfers section
   - Completed transfers section
+  - How-it-works explanation
 
-- [ ] Update navigation
-  - Add "Bridge" link to header
+- [x] Update navigation
+  - Add "Bridge" link to header (feature flag controlled)
 
 ### Config Updates
 

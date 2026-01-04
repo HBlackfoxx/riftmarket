@@ -392,6 +392,112 @@ export const wallet = {
 };
 
 // ============================================================================
+// Bridge API
+// ============================================================================
+
+export interface BridgeTransfer {
+  id: string;
+  sourceChainId: number;
+  destChainId: number;
+  collectionAddress: string;
+  tokenId: string;
+  senderAddress: string;
+  receiverAddress: string;
+  lzGuid: string | null;
+  sourceTxHash: string | null;
+  destTxHash: string | null;
+  nativeFee: string | null;
+  status: "pending" | "sent" | "delivered" | "completed" | "failed";
+  errorMessage: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface BridgeFeeEstimate {
+  sourceChainId: number;
+  destChainId: number;
+  nativeFee: string;
+  lzTokenFee: string;
+  usdFee: string;
+  gasLimit: number;
+}
+
+export interface BridgeDestination {
+  chainId: number;
+  chainName: string;
+  wrappedCollection: string;
+}
+
+export interface TransferStatus {
+  guid: string;
+  status: "PENDING" | "INFLIGHT" | "CONFIRMING" | "DELIVERED" | "FAILED";
+  sourceChainId: number;
+  destChainId: number;
+  sourceTxHash: string;
+  destTxHash: string;
+  createdAt: string;
+  deliveredAt: string | null;
+  confirmationsRequired: number;
+  confirmationsCurrent: number;
+}
+
+export interface EstimateFeeParams {
+  sourceChainId: number;
+  destChainId: number;
+  collectionAddress: string;
+  tokenId: string;
+}
+
+export interface InitiateTransferParams {
+  sourceChainId: number;
+  destChainId: number;
+  collectionAddress: string;
+  tokenId: string;
+  senderAddress: string;
+  receiverAddress: string;
+  lzGuid?: string;
+  sourceTxHash?: string;
+  nativeFee?: string;
+}
+
+export const bridge = {
+  estimateFee: (params: EstimateFeeParams) =>
+    apiFetch<{ estimate: BridgeFeeEstimate }>("/bridge/estimate", {
+      method: "POST",
+      body: JSON.stringify(params),
+    }),
+
+  initiateTransfer: (params: InitiateTransferParams) =>
+    apiFetch<{ transfer: BridgeTransfer }>("/bridge/transfer", {
+      method: "POST",
+      body: JSON.stringify(params),
+    }),
+
+  getTransfer: (id: string) =>
+    apiFetch<{ transfer: BridgeTransfer }>(`/bridge/transfer/${id}`),
+
+  getTransferStatus: (id: string) =>
+    apiFetch<{ status: TransferStatus }>(`/bridge/transfer/${id}/status`),
+
+  updateTransferGuid: (id: string, lzGuid: string, sourceTxHash: string) =>
+    apiFetch<{ transfer: BridgeTransfer }>(`/bridge/transfer/${id}/guid`, {
+      method: "PATCH",
+      body: JSON.stringify({ lzGuid, sourceTxHash }),
+    }),
+
+  getTransfers: (address: string, params?: { limit?: number; offset?: number }) =>
+    apiFetch<{ transfers: BridgeTransfer[]; limit: number; offset: number }>(
+      `/bridge/transfers/${address}`,
+      { params }
+    ),
+
+  getDestinations: (chainId: number, collection: string) =>
+    apiFetch<{ destinations: BridgeDestination[] }>(
+      `/bridge/destinations/${chainId}/${collection}`
+    ),
+};
+
+// ============================================================================
 // Export
 // ============================================================================
 
@@ -402,6 +508,7 @@ export const api = {
   tokens,
   collections,
   wallet,
+  bridge,
 };
 
 export { ApiError };
