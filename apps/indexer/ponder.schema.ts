@@ -49,4 +49,32 @@ export default createSchema((p) => ({
     lastSaleAt: p.bigint().optional(),
     lastSalePrice: p.bigint().optional(),
   }),
+
+  // Bridge transfers - tracks cross-chain NFT movements
+  bridgeTransfers: p.createTable({
+    id: p.string(), // guid (LayerZero message ID)
+    guid: p.hex(),
+    collection: p.hex(), // Original or wrapped collection
+    tokenId: p.bigint(),
+    sender: p.hex(),
+    receiver: p.hex(),
+    sourceChainId: p.int(), // Chain where transfer initiated
+    destChainId: p.int(), // Destination chain (LayerZero EID)
+    transferType: p.string(), // 'lock' | 'unlock' | 'mint' | 'burn'
+    status: p.string(), // 'pending' | 'completed'
+    blockNumber: p.bigint(),
+    blockTimestamp: p.bigint(),
+    transactionHash: p.hex(),
+  }),
+
+  // Bridge stats per chain pair
+  bridgeStats: p.createTable({
+    id: p.string(), // sourceChainId-destChainId
+    sourceChainId: p.int(),
+    destChainId: p.int(),
+    totalTransfers: p.int(),
+    totalNFTsLocked: p.int(),
+    totalNFTsUnlocked: p.int(),
+    lastTransferAt: p.bigint().optional(),
+  }),
 }));

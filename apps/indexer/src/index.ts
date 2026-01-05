@@ -1,5 +1,8 @@
 import { ponder } from "@/generated";
 
+// Import bridge event handlers
+import "./bridge";
+
 // Handle OrderFulfilled events (sales)
 ponder.on("Marketplace:OrderFulfilled", async ({ event, context }) => {
   const { Sales, CollectionStats } = context.db;
