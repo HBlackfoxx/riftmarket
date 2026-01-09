@@ -132,6 +132,9 @@ All contracts use the **UUPS Proxy Pattern** for upgradeability.
 | `Marketplace.sol` | Main exchange contract for order fulfillment |
 | `OrderValidator.sol` | EIP-712 signature validation |
 | `RoyaltyEngine.sol` | EIP-2981 royalty calculation |
+| `ONFTBridge.sol` | LayerZero v2 cross-chain NFT bridge |
+| `WrappedNFT.sol` | ERC721 for wrapped tokens on destination chains |
+| `BridgeRegistry.sol` | Maps original to wrapped token addresses |
 
 ### Local Development
 
@@ -146,9 +149,16 @@ make deploy-local
 ### Deploy to Testnet
 
 ```bash
-# Deploy to Sepolia (uses production profile with optimized contracts)
+# Deploy marketplace to Sepolia
 make deploy-sepolia
+
+# Deploy bridge to multiple testnets (Sepolia + Base Sepolia)
+cd packages/contracts
+./script/deploy/deploy-testnet.sh      # Linux/Mac
+.\script\deploy\deploy-testnet.ps1     # Windows
 ```
+
+See `packages/contracts/script/deploy/README.md` for detailed deployment instructions.
 
 ## Contributing
 
