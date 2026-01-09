@@ -169,5 +169,3 @@ See `project-docs/contributing/SETUP.md` for development setup and `project-docs
 MIT License — see [LICENSE](LICENSE) for details.
 
 ---
-
-Built with ❤️ by the Riftmarket team
